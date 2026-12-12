@@ -28,6 +28,11 @@ paper/artigo/*.fdb_latexmk
 paper/artigo/*.fls
 paper/artigo/b1.txt
 paper/artigo/b2.txt
-paper/artigo/*.png
+paper/artigo/pg-*.png
+paper/artigo/view-*.png
+paper/artigo/lt-*.png
+paper/artigo/overview.png
+paper/artigo/f1-*.png
+paper/artigo/f2-*.png
 paper/artigo/dados.log
 paper/artigo/_quadros.bin

@@ -144,6 +144,28 @@ def main():
     ax.legend(fontsize=6, frameon=False)
     fig.tight_layout()
     fig.savefig(os.path.join(AQUI, "fig_latencia.pdf"))
+    # ---- linha do tempo: uma curva por video, Pico 2 H INT8 contra o float no PC (mesmos quadros)
+    sess = sessao_completa(pasta_de("pico2", "int8"))
+    pf, pp = dados_grafico[("pico2", "int8")]
+    ordem = []
+    for l in sess:
+        if l["fonte"] not in ordem:
+            ordem.append(l["fonte"])
+    fig, eixos = plt.subplots(4, 1, figsize=(7.2, 5.2), sharex=True, sharey=True)
+    for k, (ax, nome) in enumerate(zip(eixos, ordem)):
+        idx = [i for i, l in enumerate(sess) if l["fonte"] == nome]
+        t = np.arange(len(idx)) / 15.0
+        real = np.array([sess[i]["pessoa_real"] for i in idx], bool)
+        ax.fill_between(t, 0, 1, where=real, color="#eef4f0", step="mid", lw=0)
+        ax.plot(t, pf[idx], color="#555", lw=1.0, label="float (PC)")
+        ax.plot(t, pp[idx], color="#1f6f54", lw=1.0, ls="--", label="Pico 2 H, INT8")
+        ax.axhline(LIMIAR, color="#c8372d", lw=0.5, ls=":")
+        ax.set_ylabel(nome.replace(".webm", "").replace("_", " "), fontsize=6)
+        ax.tick_params(labelsize=6)
+    eixos[-1].set_xlabel("tempo (s); área clara = pessoa presente", fontsize=7)
+    eixos[0].legend(fontsize=6, frameon=False, loc="upper right", ncol=2)
+    fig.tight_layout()
+    fig.savefig(os.path.join(AQUI, "fig_linha_tempo.pdf"))
     # ---- cenas reais (PIROPO), modelo implantado (sintetico) em float e INT8
     out["piropo"] = piropo()
     with open(os.path.join(AQUI, "dados.json"), "w", encoding="utf-8") as f:

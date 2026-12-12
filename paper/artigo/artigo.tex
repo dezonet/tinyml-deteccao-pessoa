@@ -125,6 +125,27 @@ classified, and each reply is stored with its timestamp. Fourth, the firmware si
 each build. The PC reference for the float boards is the float network, and for the INT8 boards it is the INT8
 network of Section~IV.
 
+The serial protocol is the same for every board, so a new board only needs the firmware that speaks it. Each command starts
+with the two bytes \texttt{0xAA 0x55}. Table~\ref{tab:proto} lists the commands, and the reply is one line of JSON with the
+probability, the frame counter, the on-device time in microseconds, the event state and the sum of the received pixels,
+which the PC checks against its own sum to detect corrupted frames.
+
+\begin{table}[t]
+\centering
+\caption{Serial protocol. Every reply is one line of JSON.}
+\label{tab:proto}
+\footnotesize
+\begin{tabular}{lll}
+\toprule
+Command & Payload & Reply \\
+\midrule
+\texttt{I} & none & identifier, board name, image size, clock, variant \\
+\texttt{R} & none & reset of the frame counter and the event filter \\
+\texttt{F} & 9,216 bytes & \texttt{n}, \texttt{p}, \texttt{lat\_us}, \texttt{evento}, \texttt{soma} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 The four videos show a corridor without a person, a person who crosses the scene, a person who stops in the
 scene, and a person who enters and leaves. Their ground truth is known from the generator, so detection and false
 alarms are computed per frame.
@@ -132,6 +153,43 @@ alarms are computed per frame.
 Real scenes come from the PIROPO \texttt{conv\_2B} camera. We use the three test sequences, which are not used
 for training, with 765 frames in total: 501 frames with at least one annotated person and 264 empty frames. Each
 frame is converted to $96\times 96$ grayscale with ffmpeg and classified by the float and the INT8 model on the PC.
+
+\subsection{Reproducibility}
+Table~\ref{tab:tools} lists the toolchains used for each build. The compile scripts, the test battery and the script that
+regenerates every number and figure of this paper (\texttt{paper/artigo/dados.py}) are in the repository.
+
+\begin{table}[t]
+\centering
+\caption{Toolchains and versions used for the builds and the analysis.}
+\label{tab:tools}
+\footnotesize
+\begin{tabular}{ll}
+\toprule
+Component & Version \\
+\midrule
+TensorFlow / Keras, TFLite converter & 2.22 \\
+Pico SDK / GNU Arm toolchain & 2.3.1 / arm-none-eabi-gcc 14.2.1 \\
+Nucleo firmware & bare metal, no vendor HAL \\
+ESP32-C6 firmware & ESP-IDF through PlatformIO (espressif32) \\
+Host C reference & Zig C compiler, \texttt{-O2} \\
+Figures and statistics & Python with NumPy and Matplotlib \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Browser-side verification}
+A browser simulator complements the battery. It plays each video, computes the reference probability with the same
+network on the PC, sends the same bytes to the board over the USB serial link through the Web Serial interface, and
+writes every reply to a session log with its timestamp, aligned with the video time. Figure~\ref{fig:sim} shows the
+interface. The session logs are the source of the per-frame data reported in Section~VI, so every number in the
+results can be traced to a frame.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_simulador.png}
+\caption{Browser simulator: the video, the reference probability on the PC, and the reply of the connected board for the same frame.}
+\label{fig:sim}
+\end{figure*}
 
 \section{Results}
 \subsection{Validation}
@@ -170,6 +228,16 @@ accuracy is 97.6\% for INT8 and 97.5\% for float.
 same 360 frames. The top row is the float firmware and the bottom row the INT8 firmware. Dotted lines mark the 0.5 decision threshold.}
 \label{fig:disp}
 \end{figure*}
+
+Figure~\ref{fig:tempo} shows the probability over time for each video, for the float PC reference and the INT8 board.
+The two curves are close throughout, and the crossings of the threshold coincide on all four videos.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_linha_tempo.pdf}
+\caption{Probability over time for the four videos: float PC reference (solid) and Pico 2 H with INT8 (dashed). Shaded areas mark the frames with a person.}
+\label{fig:tempo}
+\end{figure}
 
 \subsection{RQ2: latency and memory}
 Table~\ref{tab:cost} gives the median per-frame inference time, RAM and flash of each build. The gain follows the
@@ -219,6 +287,10 @@ to the same 360 frames: darkening to half brightness, brightening by 60 grey lev
 deviation 10 or 25, and mirroring. Table~\ref{tab:robust} reports the fraction of frames that keep their class under each
 perturbation, and the values are the same for both models. Mirroring keeps 98.3\% of the classes unchanged.
 
+The event timing is the same on every build. The LED event, which requires three consecutive positive frames, turns on at
+0.53\,s on the person-crossing video, at 0.47\,s on the person-stopping video and at 0.13\,s on the video where a person enters
+and leaves. The PC reference gives the same three times, so the event logic adds no delay of its own on any board.
+
 \begin{table}[t]
 \centering
 \caption{Results per video, INT8 Pico 2 H run (the float run gives the same totals).}
@@ -255,6 +327,20 @@ Gaussian noise, $\sigma=25$ & 58.6\% \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Discussion}
+The gain in time follows the arithmetic each board has. Without a floating-point unit, every float multiplication is a
+software routine, which is why the same network runs eleven times faster in INT8 on the ESP32-C6, and only $1.4$ to $1.7$
+times faster on the boards with one. The memory gain comes from the activations: the float network stores every
+intermediate map as 32-bit values, and the INT8 network stores them as bytes, so the RAM falls by a factor of about two on
+the Nucleo and five on the Pico 2 H.
+
+Three threats bound the interpretation. Internally, the PC reference uses the same C source as the firmware, so a shared
+mistake in that source would not appear in the comparison; the TensorFlow Lite check of Section~IV is the independent
+guard. Externally, the test videos are synthetic and the real-scene evaluation uses one camera and one room, so the
+decision agreement shows that quantization preserves the float decisions, not that the detector works in a new place.
+Regarding construct validity, the decision uses a threshold of 0.5 and an event filter of three consecutive frames;
+the alarm counts reported here apply to these choices only.
 
 \section{Limitations and Future Work}
 \textbf{Real scenes.} The deployed network was trained only on synthetic scenes. On the three PIROPO test sequences it
