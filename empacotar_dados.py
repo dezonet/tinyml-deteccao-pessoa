@@ -20,8 +20,9 @@ if variante not in ("float", "int8") or not (flash_kb.isdigit() and ram_kb.isdig
 
 resultado = os.path.join(RAIZ, "pico2h", "teste", f"resultado_{placa}.csv")
 logs = glob.glob(os.path.join(RAIZ, "logs", "sessao_*.jsonl"))
-# so sessoes em que a placa respondeu
-logs = [p for p in logs if '"p_placa"' in open(p, encoding="utf-8").read()]
+# so sessoes em que ESTA placa respondeu
+marca = f'"placa":"{placa}","p_placa"'
+logs = [p for p in logs if marca in open(p, encoding="utf-8").read()]
 resumo = resultado[:-4] + ".json"
 if not (os.path.exists(resultado) and os.path.exists(resumo)):
     sys.exit(f"Falta {resultado}: rode pico2h/teste/teste_placa.py primeiro.")

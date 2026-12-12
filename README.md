@@ -57,7 +57,7 @@ Abra `http://localhost:8000/simulador/` no **Chrome ou Edge** (precisa de Web Se
 |---|---|
 | Inferência JS (simulador) × Keras | 40/40, diferença máx. 1,1e-4 |
 | Inferência C (PC) × Keras | 40/40, diferença máx. 1,1e-4 |
-| Firmware Pico 2 | Compila; **ainda não testado em placa** |
+| Pico 2 H | **Testado**: 40/40, diferença máx. 5e-7, 65 ms por quadro |
 | Nucleo-L476RG | **Testada**: 40/40, diferença máx. 5e-7, 369 ms por quadro, 82 KB de RAM, 32 KB de flash |
 | Outras placas | Ainda não portado: o `AGENTS.md` orienta como fazer |
 | Modelo INT8 | 97,6% em validação **sintética** |
