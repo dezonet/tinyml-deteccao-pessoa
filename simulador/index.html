@@ -540,6 +540,7 @@
       statusPico("Este navegador não acessa USB serial. Abra esta página no Chrome ou no Edge.", true);
       return;
     }
+    $("conectar").disabled = true;               // evita abrir a mesma porta duas vezes
     try {
       const porta = await navigator.serial.requestPort();
       await porta.open({ baudRate: 115200 });
@@ -560,6 +561,8 @@
       novaPassagem();
     } catch (e) {
       desconectar(e.name === "NotFoundError" ? "Nenhuma porta escolhida." : "Não foi possível abrir a porta: " + e.message, true);
+    } finally {
+      $("conectar").disabled = false;
     }
   }
 
