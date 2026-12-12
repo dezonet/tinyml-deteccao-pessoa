@@ -3,6 +3,23 @@
 Trabalho de Sistemas Embarcados: um classificador pequeno (96×96, cinza) que roda **local** na placa,
 um simulador no navegador e a comparação quadro a quadro entre os dois.
 
+**Simulador online:** https://ojaneri.github.io/tinyml-deteccao-pessoa/ — escolha um vídeo, escolha uma
+placa em "Dados das placas" para ver os resultados gravados nela, ou conecte a sua pela USB (Chrome ou Edge).
+
+## Resultados em placas reais
+
+| Placa | Chip | Mesma classe que o PC | Maior diferença | Cálculo por quadro | RAM | Flash |
+|---|---|---|---|---|---|---|
+| Pico 2 H | RP2350, 150 MHz | 40 de 40 | 5e-7 | 65 ms | 200 KB | 45 KB |
+| Nucleo-L476RG | STM32L476RG, 80 MHz | 40 de 40 | 5e-7 | 369 ms | 82 KB | 32 KB |
+
+Isso mostra que a placa calcula o mesmo que o PC. Não mostra que o modelo acerta em cenas reais.
+O modelo que roda nas placas é **float**; a versão INT8 é gerada no treino, mas ainda não roda em placa.
+
+## Treinamento
+Feito no PC (TensorFlow/Keras, `modelo/treinar.py`), com 4.000 imagens **sintéticas** e 800 de validação.
+As placas só executam o modelo pronto, todas com os mesmos pesos.
+
 ## Quer testar na sua placa?
 
 1. `git clone` deste repositório.
@@ -22,7 +39,9 @@ O agente deve pedir seu OK antes de gravar a placa e antes de enviar qualquer co
 | [Claude Code](https://claude.com/claude-code) | ver o site | `claude` | Plano pago |
 
 Os três leem o `AGENTS.md` (o Claude Code, pelo `CLAUDE.md`). No Codex, autorize o acesso à porta
-serial e a instalação de pacotes quando ele pedir. O guia foi escrito para os três, mas até agora
+serial e a instalação de pacotes quando ele pedir. Outros agentes que leem `AGENTS.md` podem seguir o
+mesmo guia. Para publicar os dados: rode `empacotar_dados.py`, abra um Pull Request com a pasta criada em
+`contribuicoes/` e, se baixou o registro pelo simulador online, coloque o `.jsonl` em `logs/` antes. O guia foi escrito para os três, mas até agora
 só o Claude Code foi usado de fato.
 
 Sem agente: Pico 2 / 2 H usa `pico2h/pessoa_pico2h.uf2` (segure BOOTSEL, plugue, copie o arquivo).
@@ -49,7 +68,7 @@ Abra `http://localhost:8000/simulador/` no **Chrome ou Edge** (precisa de Web Se
 - `docs/PROTOCOLO.md` — protocolo serial para portar a outras placas.
 - `modelo/` — treino, quantização INT8 e pesos.
 - `videos/` — vídeos de exemplo **sintéticos**.
-- `contribuicoes/` — dados enviados pelos alunos.
+- `contribuicoes/` — dados enviados pelos alunos (aparecem no simulador online após o merge).
 
 ## Situação
 

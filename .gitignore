@@ -10,3 +10,7 @@ modelo/saida_sintetico/
 contribuicoes/*.zip
 PIROPO/
 *.elf
+.pio/
+/firmware/esp32-c6-lcd/sdkconfig.esp32c6
+managed_components/
+/contribuicoes/indice.json

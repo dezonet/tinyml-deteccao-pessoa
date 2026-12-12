@@ -210,8 +210,24 @@
     </section>
   </main>
 
+  <section class="pico" aria-labelledby="h-placas">
+    <h2 id="h-placas">Dados das placas (gravados)</h2>
+    <div class="barra-pico">
+      <label class="status" for="placaGravada">Placa</label>
+      <select id="placaGravada" class="btn"><option value="">nenhuma</option></select>
+      <span class="status" id="placaAgora" role="status">Escolha uma placa.</span>
+    </div>
+    <div class="fontes" id="placaVideos"></div>
+    <canvas id="placaGrafico" aria-label="Probabilidades gravadas no simulador e na placa"></canvas>
+    <div class="legendas"><span><i></i>simulador</span><span class="do-pico"><i></i>placa</span><span>traço vertical: instante do vídeo (use Iniciar análise)</span></div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Placa</th><th>Chip</th><th>Cálculo</th><th>Mesma classe (40 casos)</th><th>Maior diferença</th><th>RAM</th><th>Flash</th></tr></thead>
+      <tbody id="placasTabela"></tbody>
+    </table></div>
+  </section>
+
   <section class="pico" aria-labelledby="h-pico">
-    <h2 id="h-pico">Simulador × Placa</h2>
+    <h2 id="h-pico">Simulador × Placa (ao vivo, pela USB)</h2>
     <div class="barra-pico">
       <button class="btn principal" id="conectar" type="button">Conectar placa</button>
       <button class="btn" id="exportar" type="button" disabled>Exportar CSV</button>
@@ -267,7 +283,7 @@
   const fontes = $("fontes");
   AMOSTRAS.forEach((a, i) => {
     const b = document.createElement("button");
-    b.className = "chip"; b.type = "button"; b.textContent = a.nome;
+    b.className = "chip"; b.type = "button"; b.textContent = a.nome; b.dataset.arquivo = a.arquivo;
     b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
     b.addEventListener("click", () => selecionar(b, "../videos/" + a.arquivo));
     fontes.appendChild(b);
@@ -709,6 +725,11 @@
 
   async function gravarLog() {
     if (diario.enviando || !diario.pendentes.length) return;
+    if (!["localhost", "127.0.0.1"].includes(location.hostname)) {      // página publicada: nada é enviado
+      diario.pendentes.length = 0;
+      $("diarioStatus").textContent = `${diario.todos.length} registros neste navegador. Use Baixar registro.`;
+      return;
+    }
     diario.enviando = true;
     const lote = diario.pendentes.splice(0, 2000);
     try {
@@ -737,5 +758,6 @@
   $("pontos").querySelectorAll("i").forEach(el => el.classList.remove("on"));
 })();
 </script>
+<script src="placas.js"></script>
 </body>
 </html>

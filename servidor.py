@@ -4,16 +4,29 @@ So aceita conexoes deste computador. Uso: python servidor.py [porta]
 """
 import functools
 import http.server
+import json
 import os
 import re
 import sys
 from urllib.parse import parse_qs, urlparse
+
+from gerar_indice import indice
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 PORTA = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
 
 
 class Pedidos(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if urlparse(self.path).path != "/contribuicoes/indice.json":
+            return super().do_GET()
+        corpo = json.dumps(indice()).encode()       # gerado na hora, com os dados mais novos
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
     def do_POST(self):
         url = urlparse(self.path)
         sessao = parse_qs(url.query).get("s", [""])[0]
