@@ -76,6 +76,10 @@ Para ver ao vivo: "Conectar placa" (Chrome ou Edge) → porta → "Iniciar anál
   (`midia/<placa>.jpg`), sem GPS nos metadados.
 - Só abra o Pull Request (ou oriente o envio do .zip) depois do OK do aluno.
 
+Sem acesso de escrita ao repositório (caso normal): faça um fork, crie um branch, envie para o fork e
+abra o Pull Request (`gh repo fork --remote` e `gh pr create`, ou pela página do GitHub). Se o aluno
+não tiver conta, entregue o `.zip` de `contribuicoes/` para o grupo.
+
 ## Regras de honestidade
 - Informe só o que foi medido. Latência do navegador não é latência da placa.
 - O modelo atual foi treinado com cenas sintéticas: em câmera real ele erra muito.

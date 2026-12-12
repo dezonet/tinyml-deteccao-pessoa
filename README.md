@@ -21,15 +21,36 @@ O modelo que roda nas placas é **float**; a versão INT8 é gerada no treino, m
 Feito no PC (TensorFlow/Keras, `modelo/treinar.py`), com 4.000 imagens **sintéticas** e 800 de validação.
 As placas só executam o modelo pronto, todas com os mesmos pesos.
 
-## Quer testar na sua placa?
+## Quer testar na sua placa e contribuir?
 
-1. `git clone` deste repositório.
-2. Plugue a placa na USB (use um cabo de **dados**).
-3. Abra a pasta em um agente de código e peça:
-   > Siga o AGENTS.md: identifique minha placa, gere o firmware, teste, abra o simulador e empacote os dados.
-4. Envie os dados por Pull Request em `contribuicoes/` (ou mande o `.zip` ao grupo).
+Precisa de: uma placa com USB ou serial, um cabo de **dados**, Python 3.10+, `git` e uma conta no GitHub.
 
-O agente deve pedir seu OK antes de gravar a placa e antes de enviar qualquer coisa.
+1. Faça um **fork** deste repositório (botão *Fork*) e clone o seu fork.
+2. `pip install -r requirements.txt`
+3. Plugue a placa e rode `python detectar.py`.
+4. Grave o firmware (tabela abaixo). Gravar **substitui** o programa que está na placa.
+5. Rode **todos** os testes, com a flash e a RAM medidas pelo seu compilador:
+   `python testar_tudo.py --apelido ana --chip ESP32-C6 --flash 211 --ram 98`
+6. Leia `contribuicoes/<apelido>-<placa>/relatorio.md`.
+7. Envie por Pull Request: a pasta de `contribuicoes/` e, se a placa for nova, `firmware/<placa>/`.
+
+| Placa | Firmware |
+|---|---|
+| Pico 2 / 2 H | segure BOOTSEL, plugue e copie `pico2h/pessoa_pico2h.uf2` |
+| Nucleo-L476RG | copie `firmware/nucleo-l476rg/pessoa_l476.bin` para a unidade `NOD_L476RG` |
+| ESP32-C6-LCD-1.47 | `python firmware/esp32-c6-lcd/compilar.py COM8` |
+| Outra | porte o firmware (abaixo) |
+
+**Placa nova:** crie `firmware/<placa>/`, reaproveite sem mudar `pico2h/modelo.c`, `modelo.h` e
+`pesos_modelo.h` (ou `modelo_baixa_ram.c`, com cerca de 82 KB de RAM) e implemente só a serial,
+conforme [docs/PROTOCOLO.md](docs/PROTOCOLO.md). Use `firmware/nucleo-l476rg/main.c` como exemplo.
+Critério de aprovação: 40 de 40 na mesma classe e diferença máxima de 0,001 em relação ao PC.
+
+**Com um agente de código**, ele faz os passos 2 a 7 com você. Abra a pasta e peça:
+> Siga o AGENTS.md até o fim: identifique minha placa, grave o firmware, rode todos os testes e prepare o Pull Request.
+
+Ele deve pedir seu OK antes de gravar a placa e antes de enviar qualquer coisa.
+Até agora os scripts só foram usados no Windows e por nós; se algo falhar, abra uma *issue*.
 
 ### Qual agente usar
 
@@ -40,31 +61,11 @@ O agente deve pedir seu OK antes de gravar a placa e antes de enviar qualquer co
 | [Claude Code](https://claude.com/claude-code) | ver o site | `claude` | Plano pago |
 
 Os três leem o `AGENTS.md` (o Claude Code, pelo `CLAUDE.md`). No Codex, autorize o acesso à porta
-serial e a instalação de pacotes quando ele pedir. Outros agentes que leem `AGENTS.md` podem seguir o
-mesmo guia. Para publicar os dados: rode `empacotar_dados.py`, abra um Pull Request com a pasta criada em
-`contribuicoes/` e, se baixou o registro pelo simulador online, coloque o `.jsonl` em `logs/` antes. O guia foi escrito para os três, mas até agora
+serial e a instalação de pacotes quando ele pedir. O guia foi escrito para os três, mas até agora
 só o Claude Code foi usado de fato.
 
-Depois de gravar a placa, um comando roda todos os testes e análises e prepara os dados:
-`python testar_tudo.py --apelido ana --chip ESP32-C6 --flash 211 --ram 98` (use os valores da sua placa).
-Os resultados ficam em `contribuicoes/`, com `relatorio.md`, e aparecem no simulador online.
-
-Sem agente: Pico 2 / 2 H usa `pico2h/pessoa_pico2h.uf2` (segure BOOTSEL, plugue, copie o arquivo).
-Depois:
-
-```powershell
-pip install -r requirements.txt
-```
-
-```powershell
-python pico2h/teste/teste_placa.py
-```
-
-```powershell
-python servidor.py
-```
-
-Abra `http://localhost:8000/simulador/` no **Chrome ou Edge** (precisa de Web Serial).
+**Simulador no seu PC** (ver a placa ao vivo): `python servidor.py` e abra
+`http://localhost:8000/simulador/` no **Chrome ou Edge**.
 
 ## Pastas
 - `simulador/` — vídeo de exemplo ou enviado, registro sincronizado, comparação com a placa.
@@ -84,7 +85,7 @@ Abra `http://localhost:8000/simulador/` no **Chrome ou Edge** (precisa de Web Se
 | Inferência C (PC) × Keras | 40/40, diferença máx. 1,1e-4 |
 | Pico 2 H | **Testado**: 40/40, diferença máx. 5e-7, 65 ms por quadro |
 | Nucleo-L476RG | **Testada**: 40/40, diferença máx. 5e-7, 369 ms por quadro, 82 KB de RAM, 32 KB de flash |
-| ESP32-C6-LCD-1.47 | **Testada**: 40/40, diferença máx. 5e-7, 1,03 s por quadro. A conferência visual da tela ainda está pendente |
+| ESP32-C6-LCD-1.47 | **Testada**: 40/40, diferença máx. 5e-7, 1,03 s por quadro. Tela conferida em vídeo |
 | Outras placas | Ainda não portado: o `AGENTS.md` orienta como fazer |
 | Modelo INT8 | 97,6% em validação **sintética** |
 | Cenas reais | **Falha**: na base PIROPO, 99% de falso alarme nas cenas vazias |
