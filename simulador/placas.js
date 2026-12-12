@@ -19,7 +19,7 @@
     placas.forEach(p => {
       const tr = document.createElement("tr");
       if (p === atual) tr.style.fontWeight = "700";
-      [`${p.placa} (${p.apelido})`, `${p.chip} · ${br(p.clk_mhz, 0)} MHz`, br(p.latencia_ms, 1) + " ms",
+      [nomePlaca(p), `${p.chip} · ${br(p.clk_mhz, 0)} MHz`, br(p.latencia_ms, 1) + " ms",
        `${p.mesma_classe} de ${p.casos}`, p.diferenca_maxima.toExponential(1).replace(".", ","),
        p.ram_kb + " KB", p.flash_kb + " KB"].forEach(t => celula(tr, t));
       corpo.appendChild(tr);
@@ -60,6 +60,12 @@
     const v = document.createElement("video");
     v.src = `../midia/${atual.placa}.webm`; v.muted = v.loop = v.autoplay = v.playsInline = v.controls = true;
     figura(v, "Filmagem da placa durante um teste. LED verde aceso = pessoa detectada. Não está sincronizada com o gráfico.");
+  }
+
+  // so o modelo; numera apenas quando ha mais de um envio da mesma placa
+  function nomePlaca(p) {
+    const iguais = placas.filter(q => q.placa === p.placa);
+    return iguais.length > 1 ? `${p.placa} #${iguais.indexOf(p) + 1}` : p.placa;
   }
 
   function desenhar() {
@@ -108,7 +114,7 @@
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(lista => {
       placas = lista;
-      placas.forEach((p, i) => $("placaGravada").add(new Option(`${p.placa} · ${p.apelido}`, i)));
+      placas.forEach((p, i) => $("placaGravada").add(new Option(nomePlaca(p), i)));
       $("placaGravada").addEventListener("change", escolher);
       tabela(); desenhar();
     })
