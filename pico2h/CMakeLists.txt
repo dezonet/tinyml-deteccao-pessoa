@@ -21,3 +21,12 @@ target_link_libraries(pessoa_pico2h pico_stdlib m)
 pico_enable_stdio_usb(pessoa_pico2h 1)
 pico_enable_stdio_uart(pessoa_pico2h 0)
 pico_add_extra_outputs(pessoa_pico2h)
+
+# mesma coisa com o modelo quantizado
+add_executable(pessoa_pico2h_int8 main.c modelo_int8.c)
+target_compile_definitions(pessoa_pico2h_int8 PRIVATE MODELO_INT8)
+target_include_directories(pessoa_pico2h_int8 PRIVATE ${CMAKE_CURRENT_LIST_DIR})
+target_link_libraries(pessoa_pico2h_int8 pico_stdlib m)
+pico_enable_stdio_usb(pessoa_pico2h_int8 1)
+pico_enable_stdio_uart(pessoa_pico2h_int8 0)
+pico_add_extra_outputs(pessoa_pico2h_int8)

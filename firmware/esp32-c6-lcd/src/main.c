@@ -13,6 +13,13 @@
 #include "freertos/task.h"
 #include "modelo.h"
 
+#ifdef MODELO_INT8
+#define VARIANTE ",\"variante\":\"int8\""
+#define RODAPE "ESP32-C6 160 MHZ INT8"
+#else
+#define VARIANTE ""
+#define RODAPE "ESP32-C6 RISC-V 160 MHZ"
+#endif
 #define PIX (MODELO_IMG * MODELO_IMG)
 #define LIMIAR 0.5f
 #define CONFIRMA 3
@@ -297,7 +304,7 @@ static void tela_iniciar(void)
     texto(4, "PESSOA TINYML", 2, AMARELO, PRETO);
     texto(22, "IA LOCAL SEM INTERNET", 1, BRANCO, PRETO);
     apresentar();
-    texto(310, "ESP32-C6 RISC-V 160 MHZ", 1, CINZA, PRETO);
+    texto(310, RODAPE, 1, CINZA, PRETO);
     gpio_set_level(PINO_LUZ, 1);
 }
 
@@ -338,7 +345,7 @@ void app_main(void)
 
         if (cmd == 'I') {
             snprintf(txt, sizeof txt, "{\"id\":\"pessoa_cnn\",\"placa\":\"esp32-c6-lcd\","
-                     "\"proto\":1,\"img\":%d,\"clk_hz\":160000000}\n", MODELO_IMG);
+                     "\"proto\":1,\"img\":%d,\"clk_hz\":160000000" VARIANTE "}\n", MODELO_IMG);
             enviar(txt);
             continue;
         }

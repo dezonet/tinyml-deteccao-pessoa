@@ -20,10 +20,17 @@
 #define PIX (MODELO_IMG * MODELO_IMG)
 #define LIMIAR 0.5f
 #define CONFIRMA 3
+#ifdef MODELO_INT8
+#define VARIANTE ",\"variante\":\"int8\""
+#else
+#define VARIANTE ""
+#endif
 #define ESPERA_US 500000   /* frame incompleto: descarta e volta a sincronizar */
 
 static uint8_t quadro[PIX];
+#ifndef MODELO_INT8
 static float img[PIX];
+#endif
 
 static int ler_byte(void)
 {
@@ -55,7 +62,7 @@ int main(void)
         int cmd = esperar_comando();
 
         if (cmd == 'I') {
-            printf("{\"id\":\"pessoa_cnn\",\"placa\":\"" PICO_BOARD "\",\"proto\":1,\"img\":%d,\"clk_hz\":%lu}\n",
+            printf("{\"id\":\"pessoa_cnn\",\"placa\":\"" PICO_BOARD "\",\"proto\":1,\"img\":%d,\"clk_hz\":%lu" VARIANTE "}\n",
                    MODELO_IMG, (unsigned long)clock_get_hz(clk_sys));
             continue;
         }
@@ -79,12 +86,17 @@ int main(void)
             printf("{\"erro\":\"frame incompleto\",\"recebidos\":%d}\n", i);
             continue;
         }
+#ifdef MODELO_INT8
+        absolute_time_t t0 = get_absolute_time();
+        float p = modelo_prob_u8(quadro);
+#else
         for (i = 0; i < PIX; i++) {
             img[i] = quadro[i] / 255.0f;
         }
 
         absolute_time_t t0 = get_absolute_time();
         float p = modelo_prob(img);
+#endif
         int64_t lat = absolute_time_diff_us(t0, get_absolute_time());
 
         /* filtro: CONFIRMA leituras seguidas acima do limiar */

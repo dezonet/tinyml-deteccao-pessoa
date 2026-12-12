@@ -15,3 +15,17 @@ PIROPO/
 managed_components/
 /contribuicoes/indice.json
 /video-demo/
+firmware/esp32-c6-lcd/pessoa_esp32c6_int8.bin
+firmware/nucleo-l476rg/pessoa_l476_int8.bin
+pico2h/pessoa_pico2h_int8.uf2
+/firmware/esp32-c6-lcd/sdkconfig.esp32c6_int8
+pico2h/teste/casos_int8.bin
+
+paper/artigo/*.aux
+paper/artigo/*.log
+paper/artigo/*.out
+paper/artigo/*.fdb_latexmk
+paper/artigo/*.fls
+paper/artigo/b1.txt
+paper/artigo/b2.txt
+paper/artigo/*.png

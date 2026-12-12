@@ -56,8 +56,13 @@ subprocess.run([sys.executable, os.path.join(TESTE, "teste_placa.py"), porta], c
 exe = os.path.join(TESTE, "test_host.exe")
 
 
-def referencia(quadros):
+def referencia(quadros, int8=None):
     """Probabilidade do C de referencia no PC para quadros uint8 (n, 9216)."""
+    if INT8 if int8 is None else int8:
+        caminho = os.path.join(TESTE, "casos.bin")
+        quadros.astype(np.uint8).tofile(caminho)
+        r = subprocess.run([os.path.join(TESTE, "test_int8.exe"), caminho], check=True, capture_output=True, text=True)
+        return [float(v) for v in r.stdout.split()]
     caminho = os.path.join(TESTE, "casos.bin")
     (quadros.astype(np.float32) / 255.0).tofile(caminho)
     r = subprocess.run([exe, caminho, str(len(quadros))], check=True, capture_output=True, text=True)
@@ -98,6 +103,9 @@ with serial.Serial(porta, 115200, timeout=2) as com:
     com.reset_input_buffer()
     ident = pedir(com, CAB + b"I")
     placa = "".join(c for c in str(ident.get("placa", "")) if c.isalnum() or c in "-_") or "desconhecida"
+    VARIANTE = "int8" if ident.get("variante") == "int8" else "float"
+    INT8 = VARIANTE == "int8"
+    TOL = 1e-6 if INT8 else 1e-3
 
     etapa("2/5 protocolo e casos extremos")
 
@@ -119,7 +127,7 @@ with serial.Serial(porta, 115200, timeout=2) as com:
     pedir(com, CAB + b"R")
     for nome, q, ref in zip(("imagem preta", "imagem branca", "ruido puro"), extremos, referencia(extremos)):
         p = enviar(com, q)["p"]
-        anotar(nome + ": igual ao PC", abs(p - ref) <= 1e-3, f"placa {p:.6f} PC {ref:.6f}")
+        anotar(nome + ": igual ao PC", abs(p - ref) <= TOL, f"placa {p:.6f} PC {ref:.6f}")
 
     casos = json.load(open(os.path.join(RAIZ, "simulador", "casos_teste.json")))
     x = np.clip(np.round(np.array([c["x"] for c in casos]) * 255), 0, 255).astype(np.uint8)
@@ -157,6 +165,8 @@ with serial.Serial(porta, 115200, timeout=2) as com:
                      "placa": placa, "p_placa": r["p"], "lat_placa_ms": r["lat_us"] / 1000,
                      "evento_placa": r["evento"], "passagem": 1, "modo": "completo",
                      "ida_volta_ms": round(volta, 1), "pessoa_real": int(VERDADE[nome](i))}
+                if INT8:
+                    e["variante"] = "int8"
                 saida.write(json.dumps(e, separators=(",", ":")) + "\n")
                 saida.flush()
                 linhas.append(e)
@@ -200,20 +210,27 @@ variacoes = {"escuro (50% do brilho)": (q * 0.5).astype(np.uint8),
              "espelhado": q.reshape(-1, N, N)[:, :, ::-1].reshape(len(q), -1)}
 robustez = {nome: float(np.mean((np.array(referencia(v)) >= LIMIAR) == base)) for nome, v in variacoes.items()}
 
-passou = all(t["ok"] for t in protocolo) and geral["mesma_classe"] == geral["quadros"] and geral["diferenca_maxima"] <= 1e-3
+passou = all(t["ok"] for t in protocolo) and geral["mesma_classe"] == geral["quadros"] and geral["diferenca_maxima"] <= TOL
 
 etapa("5/5 relatorio e pacote")
 subprocess.run([sys.executable, os.path.join(RAIZ, "empacotar_dados.py"), a.apelido, placa, a.chip,
-                "float", str(a.flash), str(a.ram)], check=True)
-destino = os.path.join(RAIZ, "contribuicoes", f"{a.apelido}-{placa}")
+                VARIANTE, str(a.flash), str(a.ram)], check=True)
+destino = os.path.join(RAIZ, "contribuicoes", f"{a.apelido}-{placa}" + ("-int8" if INT8 else ""))
 analise = {"identificacao": ident, "passou": passou, "log": os.path.basename(log), "protocolo": protocolo,
            "videos": por_video, "geral": geral, "robustez_modelo_pc": robustez}
+if INT8:          # quanto a quantizacao muda as respostas em relacao ao modelo float (sem criterio)
+    flut, quant = np.array(referencia(q, False)), np.array(referencia(q, True))
+    real = np.array([e["pessoa_real"] for ls in videos.values() for e in ls], bool)
+    analise["int8_x_float"] = {
+        "quadros": len(q), "mesma_classe": int(((flut >= LIMIAR) == (quant >= LIMIAR)).sum()),
+        "diferenca_maxima": float(np.abs(flut - quant).max()), "diferenca_media": float(np.abs(flut - quant).mean()),
+        "acerto_float": float(((flut >= LIMIAR) == real).mean()), "acerto_int8": float(((quant >= LIMIAR) == real).mean())}
 with open(os.path.join(destino, "analise.json"), "w", encoding="utf-8") as f:
     json.dump(analise, f, indent=2)
 
 pct = lambda n, d: f"{100 * n / d:.1f}%" if d else "-"
 seg = lambda v: "nunca" if v is None else f"{v:.2f} s"
-m = [f"# Análise da placa {placa} ({a.chip})", "",
+m = [f"# Análise da placa {placa} ({a.chip}), modelo {VARIANTE}", "",
      f"Resultado: **{'PASSOU' if passou else 'FALHOU'}**. Flash {a.flash} KB, RAM {a.ram} KB.", "",
      "## Protocolo e casos extremos", ""]
 m += [f"- {'ok' if t['ok'] else '**FALHA**'}: {t['teste']}" for t in protocolo]
@@ -231,6 +248,12 @@ m += ["", f"Só a inferência permite {1000 / lat:.1f} quadros por segundo nesta
       "## Robustez do modelo (calculada no PC)", "",
       "Fração dos quadros que mantêm a classe depois da alteração:", ""]
 m += [f"- {nome}: {100 * v:.1f}%" for nome, v in robustez.items()]
+if INT8:
+    c = analise["int8_x_float"]
+    m += ["", "## INT8 comparado com float (no PC, mesmos quadros)", "",
+          f"- mesma classe: {c['mesma_classe']} de {c['quadros']}",
+          f"- diferença de probabilidade: média {c['diferenca_media']:.3f}, máxima {c['diferenca_maxima']:.3f}",
+          f"- acerto nos vídeos sintéticos: float {100 * c['acerto_float']:.1f}%, INT8 {100 * c['acerto_int8']:.1f}%"]
 m += ["", "Os vídeos são sintéticos, como o treino: os acertos acima não valem para câmera real.", ""]
 texto = "\n".join(m)
 with open(os.path.join(destino, "relatorio.md"), "w", encoding="utf-8") as f:

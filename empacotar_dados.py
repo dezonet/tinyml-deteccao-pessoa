@@ -18,16 +18,19 @@ apelido, placa, chip, variante, flash_kb, ram_kb = sys.argv[1:]
 if variante not in ("float", "int8") or not (flash_kb.isdigit() and ram_kb.isdigit()):
     sys.exit(__doc__)
 
-resultado = os.path.join(RAIZ, "pico2h", "teste", f"resultado_{placa}.csv")
+nome = placa + ("-int8" if variante == "int8" else "")
+resultado = os.path.join(RAIZ, "pico2h", "teste", f"resultado_{nome}.csv")
 logs = glob.glob(os.path.join(RAIZ, "logs", "sessao_*.jsonl"))
 # so sessoes em que ESTA placa respondeu
 marca = f'"placa":"{placa}","p_placa"'
-logs = [p for p in logs if marca in open(p, encoding="utf-8").read()]
+# as sessoes INT8 levam "variante":"int8"; as float nao
+logs = [p for p, t in ((p, open(p, encoding="utf-8").read()) for p in logs)
+        if marca in t and ('"variante":"int8"' in t) == (variante == "int8")]
 resumo = resultado[:-4] + ".json"
 if not (os.path.exists(resultado) and os.path.exists(resumo)):
     sys.exit(f"Falta {resultado}: rode pico2h/teste/teste_placa.py primeiro.")
 
-destino = os.path.join(RAIZ, "contribuicoes", f"{apelido}-{placa}")
+destino = os.path.join(RAIZ, "contribuicoes", f"{apelido}-{nome}")
 os.makedirs(destino, exist_ok=True)
 for origem in [resultado, resumo] + logs:
     shutil.copy(origem, destino)

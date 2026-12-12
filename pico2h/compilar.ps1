@@ -12,4 +12,5 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 cmake --build "$raiz\build"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 Copy-Item "$raiz\build\pessoa_pico2h.uf2" $PSScriptRoot -Force
+Copy-Item "$raiz\build\pessoa_pico2h_int8.uf2" $PSScriptRoot -Force
 Get-Item "$PSScriptRoot\pessoa_pico2h.uf2"

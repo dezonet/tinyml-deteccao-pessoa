@@ -23,9 +23,11 @@
   const real = () => $("demoModo").value === "real";
 
   // so o modelo; numera apenas quando ha mais de um envio da mesma placa
+  // float e INT8 da mesma placa aparecem com o rotulo da variante; "#n" so se houver repeticao
   function nomePlaca(p) {
-    const iguais = placas.filter(q => q.placa === p.placa);
-    return iguais.length > 1 ? `${p.placa} #${iguais.indexOf(p) + 1}` : p.placa;
+    const int8 = p.variante === "int8";
+    const iguais = placas.filter(q => q.placa === p.placa && (q.variante === "int8") === int8);
+    return p.placa + (int8 ? " · INT8" : " · float") + (iguais.length > 1 ? ` #${iguais.indexOf(p) + 1}` : "");
   }
 
   const quadros = (p, nome) => {

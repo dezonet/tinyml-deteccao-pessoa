@@ -27,6 +27,11 @@
 #define DWT_CTRL     REG(0xE0001000)
 #define CICLOS       REG(0xE0001004)
 
+#ifdef MODELO_INT8
+#define VARIANTE ",\"variante\":\"int8\""
+#else
+#define VARIANTE ""
+#endif
 #define HZ 80000000u
 #define PIX (MODELO_IMG * MODELO_IMG)
 #define LIMIAR 0.5f
@@ -102,7 +107,7 @@ int main(void)
 
         if (cmd == 'I') {
             snprintf(txt, sizeof txt, "{\"id\":\"pessoa_cnn\",\"placa\":\"nucleo-l476rg\","
-                     "\"proto\":1,\"img\":%d,\"clk_hz\":%lu}\n", MODELO_IMG, (unsigned long)HZ);
+                     "\"proto\":1,\"img\":%d,\"clk_hz\":%lu" VARIANTE "}\n", MODELO_IMG, (unsigned long)HZ);
             enviar(txt);
             continue;
         }

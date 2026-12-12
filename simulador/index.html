@@ -232,6 +232,39 @@
     </div>
   </section>
 
+  <section class="secao" id="quantizacao" aria-labelledby="h-quant">
+    <h2 id="h-quant">Quantização INT8: o que mudou</h2>
+    <p class="explica">Quantizar é guardar pesos e ativações como inteiros de 8 bits (de -128 a 127) em vez de
+      números float de 32 bits. Os pesos ocupam um quarto da memória, e as contas viram inteiros, que as placas
+      sem unidade de ponto flutuante executam bem mais rápido. O custo é um arredondamento, que pode mudar um
+      pouco a probabilidade de saída.</p>
+    <div class="painel">
+    <p class="explica">A quantização é pós-treino e inteira, feita pelo TensorFlow Lite. A conta é refeita em C puro
+      no firmware (<code>pico2h/modelo_int8.c</code>) e dá a mesma saída byte a byte que o interpretador de
+      referência em 1.002 quadros de teste.</p>
+    <div class="rolagem"><table>
+      <thead><tr><th>Placa</th><th>Float: cálculo</th><th>INT8: cálculo</th><th>Float: RAM / flash</th><th>INT8: RAM / flash</th><th>Melhoria</th></tr></thead>
+      <tbody>
+        <tr><td>Pico 2 H (com FPU)</td><td>65 ms</td><td>48 ms</td><td>200 KB / 45 KB</td><td>39 KB / 39 KB</td><td>1,4× mais rápido, RAM 5× menor</td></tr>
+        <tr><td>Nucleo-L476RG (com FPU)</td><td>369 ms</td><td>224 ms</td><td>82 KB / 32 KB</td><td>37 KB / 21 KB</td><td>1,6× mais rápido, RAM 2× menor</td></tr>
+        <tr><td>ESP32-C6 (sem FPU)</td><td>1.034 ms</td><td>95 ms</td><td>98 KB / 211 KB</td><td>53 KB / 201 KB</td><td>11× mais rápido, RAM quase 2× menor</td></tr>
+      </tbody>
+    </table></div>
+    <p class="explica">Qualidade: nos 360 quadros dos vídeos, o INT8 dá a mesma classe que o float em todos. A
+      probabilidade difere, em média, 0,003 (no máximo 0,031). Nos vídeos sintéticos, os dois acertam 99,2%.
+      A fragilidade continua: com quadro escuro ou muito claro, o resultado se mantém em só 41% a 59% dos
+      quadros, nos dois. A quantização acelera e economiza memória; não melhora o acerto.</p>
+    <p class="explica">Na flash da ESP32 quase não há ganho: a maior parte é o sistema e o código da tela, e o
+      modelo tem só 3.585 parâmetros. No painel acima, o INT8 aparece com a marca "INT8", ao lado do float.</p>
+    </div>
+  </section>
+
+  <section class="secao" id="artigo" aria-labelledby="h-artigo">
+    <h2 id="h-artigo">Artigo</h2>
+    <p class="explica">Descrição completa dos testes e dos resultados, em inglês, no formato IEEE.</p>
+    <p><a class="btn principal" href="../paper/artigo/artigo.pdf">Ler o artigo (PDF)</a></p>
+  </section>
+
   <section class="secao" id="videos" aria-labelledby="h-videos">
     <h2 id="h-videos">Vídeos do trabalho</h2>
     <p class="explica">As placas filmadas durante os testes, com narração em português.</p>
@@ -239,6 +272,10 @@
       <figure>
         <video controls preload="none" playsinline poster="../midia/demonstracao.jpg" src="../midia/demonstracao.mp4"></video>
         <figcaption>As três placas em um minuto e meio.</figcaption>
+      </figure>
+      <figure>
+        <video controls preload="none" playsinline poster="../midia/apresentacao.jpg" src="../midia/apresentacao.mp4"></video>
+        <figcaption>Apresentação completa: objetivo, modelo, testes, quantização, simulador e créditos.</figcaption>
       </figure>
     </div>
   </section>

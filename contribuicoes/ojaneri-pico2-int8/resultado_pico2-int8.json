@@ -1,0 +1,20 @@
+{
+  "identificacao": {
+    "id": "pessoa_cnn",
+    "placa": "pico2",
+    "proto": 1,
+    "img": 96,
+    "clk_hz": 150000000,
+    "variante": "int8"
+  },
+  "passou": true,
+  "mesma_classe": 40,
+  "casos": 40,
+  "diferenca_maxima": 5.000000000005e-07,
+  "latencia_us": {
+    "mediana": 47905.5,
+    "min": 47867,
+    "max": 48179
+  },
+  "commit": "fbed454208eee236b30a438c08b79a9612cef9d5"
+}

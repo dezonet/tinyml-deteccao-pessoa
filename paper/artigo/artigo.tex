@@ -1,0 +1,191 @@
+% Tiny Person Detection on Three MCUs: Float vs. INT8 Trade-offs and the Limits of Synthetic Training Data
+% IEEE conference format. Build: pdflatex artigo.tex (twice).
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Tiny Person Detection on Three MCUs: Float vs. INT8 Trade-offs and the Limits of Synthetic Training Data}
+
+\author{\IEEEauthorblockN{Osvaldo Janeri Filho,
+Norton Tessaroli Dezonet,
+Vinicius Antunes, and
+Max Mauro Dias Santos}
+\IEEEauthorblockA{Federal Technological University of Paraná (UTFPR)\\
+Ponta Grossa, PR, Brazil}}
+
+\maketitle
+
+\begin{abstract}
+Person detection at the edge keeps images on the device, works without a network and costs little to run.
+We study a 3,585-parameter convolutional network that decides whether a $96\times 96$ grayscale frame
+contains a person. The network is trained on synthetic images and deployed as float and as full-integer INT8
+firmware on three boards: a Raspberry Pi Pico 2 H (RP2350), an STM32 Nucleo-L476RG (Cortex-M4F) and an
+ESP32-C6 without a floating-point unit. We implement the INT8 inference in portable C, bit-exact with the
+TensorFlow Lite reference kernels on 1,002 test inputs. Every board reproduces the PC reference on 40 fixed
+cases, passes seven protocol tests and matches the float model's class on all 360 frames of the test videos.
+INT8 reduces the per-frame inference time by $1.4\times$ on the Pico 2 H, $1.6\times$ on the Nucleo and
+$10.9\times$ on the ESP32-C6, and the RAM footprint to 39, 37 and 53\,KB (from 200, 82 and 98\,KB). The decision
+of the model is unchanged, and so is its response to every perturbation we tested.
+\end{abstract}
+
+\begin{IEEEkeywords}
+TinyML, person detection, post-training quantization, INT8, microcontrollers, embedded inference
+\end{IEEEkeywords}
+
+\section{Introduction}
+Many monitoring tasks need to know whether a person is present, but sending camera frames to a server
+exposes the images and depends on connectivity. A small neural network that runs on a microcontroller
+answers the question locally, at the cost of a few kilobytes of memory and a fraction of a second per frame.
+The practical question is which numeric format and which board give an acceptable trade-off between speed,
+memory and agreement with a reference model.
+
+This work answers three research questions:
+\begin{itemize}
+\item \textbf{RQ1:} does full-integer INT8 quantization preserve the classification decisions of the float model on each board?
+\item \textbf{RQ2:} how much latency and memory does INT8 save on microcontrollers with and without a floating-point unit?
+\item \textbf{RQ3:} does INT8 keep the robustness of the float model to brightness, noise and mirroring, and what does the model transfer to real scenes?
+\end{itemize}
+
+We contribute (i) a C implementation of the INT8 network that reproduces the TensorFlow Lite reference
+bit for bit, (ii) firmware for three boards in both float and INT8 form, (iii) a test battery that checks each
+board against the PC on the same bytes, and (iv) published measurements for all six builds.
+
+\section{Model and Training}
+The input is a $96\times 96$ grayscale frame scaled to $[0,1]$. Three convolutional layers with $3\times 3$
+kernels and stride 2 use 8, 16 and 16 filters with ReLU. Global average pooling feeds a single dense unit with a
+sigmoid output, which gives the person probability. The model has 3,585 parameters.
+
+Training used 4,000 synthetic images for training and 800 for validation, all generated on a PC. The float
+model reaches 97.5\% on the validation set.
+
+\section{INT8 Quantization}
+We apply post-training full-integer quantization with the TensorFlow Lite converter~\cite{jacob2018,tflite}.
+Convolution weights are quantized symmetrically per output channel, activations per tensor, biases to 32-bit
+integers, and the input and output tensors use 8-bit integers. A representative dataset drawn from the training
+images calibrates the activation ranges. The converted model is 8,384 bytes.
+
+Each INT8 layer is computed in C with integer multiply-accumulate operations, a fixed-point rescale that
+follows the TensorFlow Lite reference, and a lookup table for the input mapping and the output sigmoid. We
+compare the C network with the TensorFlow Lite interpreter on 1,002 inputs, which comprise the 40 test cases,
+the frames of four synthetic videos, uniform-noise images and extreme images (all black and all white). The
+two agree bit for bit on all 1,002 inputs when the rescale uses the same rounding as the reference.
+
+\section{Hardware and Measurement}
+We run the same network on three boards. The Raspberry Pi Pico 2 H uses an RP2350 at 150\,MHz with a
+floating-point unit. The STM32 Nucleo-L476RG uses a Cortex-M4F at 80\,MHz with a floating-point unit. The
+ESP32-C6 uses a 32-bit RISC-V core at 160\,MHz without a floating-point unit. A PC sends each frame over the
+USB serial link, and the board replies with the probability, the class and the on-device inference time,
+measured with the core's cycle or timer counter.
+
+Each board runs a battery that checks four things. It compares 40 fixed cases with the PC reference computed
+from the same bytes. It runs seven protocol tests, which cover incomplete frames, recovery after an error and
+garbage before a header. It classifies every frame of four synthetic videos of 90 frames each. The firmware size
+and RAM come from the linker report of each build. The PC reference uses the same C code as the board.
+
+\section{Results}
+\subsection{RQ1: decision agreement}
+Table~\ref{tab:agreement} summarizes the agreement. Every board passes the 40-case comparison with the PC and
+the protocol tests. On the 360 video frames, INT8 gives the same class as the float model on every frame. The
+mean absolute difference in probability is 0.003 and the largest is 0.031. On the synthetic validation set the
+INT8 model reaches 97.6\%, against 97.5\% for the float model.
+
+\begin{table}[t]
+\centering
+\caption{Agreement of the INT8 firmware with the PC reference and with the float model.}
+\label{tab:agreement}
+\begin{tabular}{lccc}
+\toprule
+Board & Cases = PC & Protocol & Frames = float \\
+\midrule
+Pico 2 H & 40 of 40 & 7 of 7 & 360 of 360 \\
+Nucleo-L476RG & 40 of 40 & 7 of 7 & 360 of 360 \\
+ESP32-C6 & 40 of 40 & 7 of 7 & 360 of 360 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ2: latency and memory}
+Table~\ref{tab:cost} gives the per-frame inference time, RAM and flash for each build. The gain follows the
+hardware. On the ESP32-C6, which has no floating-point unit, the INT8 network runs in 94.6\,ms, against 1,034.5\,ms
+for the float network, a factor of $10.9$. The boards with a floating-point unit gain less in time, at
+$1.4\times$ on the Pico 2 H and $1.6\times$ on the Nucleo, and they gain more in memory: RAM falls to 39\,KB on
+the Pico 2 H, which is $5.1$ times less than the float build, and to 37\,KB on the Nucleo, against 82\,KB before.
+
+\begin{table}[t]
+\centering
+\caption{Per-frame inference time, RAM and flash for float and INT8 builds.}
+\label{tab:cost}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Time (ms)} & \multicolumn{2}{c}{RAM (KB)} & \multicolumn{2}{c}{Flash (KB)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Board & float & INT8 & float & INT8 & float & INT8 \\
+\midrule
+Pico 2 H & 65.3 & 47.9 & 200 & 39 & 45 & 39 \\
+Nucleo-L476RG & 368.8 & 223.8 & 82 & 37 & 32 & 21 \\
+ESP32-C6 & 1,034.5 & 94.6 & 98 & 53 & 211 & 201 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 1.4$\times$, 1.6$\times$ and 10.9$\times$ factors are the ratios of the medians. Flash shrinks by
+13 to 34\% on the two boards with a floating-point unit. On the ESP32-C6 the flash barely changes, because the
+network weights are a small part of the image, which also holds the display and system code.
+
+\subsection{RQ3: robustness}
+Table~\ref{tab:robust} reports the fraction of frames whose class stays the same after each perturbation. The
+INT8 model follows the float model on every perturbation, with the same fractions. Mirroring keeps 98.3\% of the
+classes unchanged.
+
+\begin{table}[t]
+\centering
+\caption{Fraction of frames that keep their class under perturbation (float and INT8 identical).}
+\label{tab:robust}
+\begin{tabular}{lr}
+\toprule
+Perturbation & Classes kept \\
+\midrule
+Mirroring & 98.3\% \\
+Darkening to 50\% of brightness & 58.6\% \\
+Brightening by +60 levels & 41.4\% \\
+Gaussian noise, $\sigma=10$ & 58.6\% \\
+Gaussian noise, $\sigma=25$ & 58.6\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations and Future Work}
+The training images are synthetic, so the detector has learned the appearance of its generator. Its
+accuracy on the synthetic validation set and on the synthetic videos is high, but this does not measure
+performance on cameras. On real frames from indoor PIROPO recordings, the float model reported a person in
+99.2\% of the empty-room frames, which sets the main goal for future work: training on real scenes, with
+empty-room frames as negatives, and measuring false alarms on held-out recordings. The perturbation tests
+show that brightness changes move the decision on 41--59\% of the frames, so a calibration step and augmentation
+with brightness variation are the next steps. Real-scene evaluation of the INT8 model should be repeated with
+the same protocol. The timing comparison uses one clock source per board, and a longer campaign would report
+variance across power cycles. Future work also includes porting the battery to other MCUs with the protocol in
+the repository, and measuring energy per frame.
+
+\section{Conclusion}
+A 3,585-parameter person detector trained on synthetic images runs on three microcontrollers as float and as
+INT8. The INT8 implementation reproduces the TensorFlow Lite reference, keeps the decision of the float model on
+every tested frame, and cuts inference time by up to 10.9 times and RAM by up to 5 times, depending on the
+board. The code, the firmware, the measurements and the protocol for new boards are public.
+
+\section*{Acknowledgment}
+We thank Professor Max Mauro Dias Santos for the supervision of the course project.
+
+\begin{thebibliography}{1}
+\bibitem{jacob2018}
+B. Jacob \emph{et al.}, ``Quantization and training of neural networks for efficient integer-arithmetic-only inference,'' in \emph{Proc. IEEE/CVF CVPR}, 2018.
+\bibitem{tflite}
+R. David \emph{et al.}, ``TensorFlow Lite Micro: Embedded machine learning for TinyML systems,'' in \emph{Proc. MLSys}, 2021.
+\end{thebibliography}
+
+\end{document}
