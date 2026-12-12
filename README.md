@@ -12,6 +12,7 @@ placa em "Dados das placas" para ver os resultados gravados nela, ou conecte a s
 |---|---|---|---|---|---|---|
 | Pico 2 H | RP2350, 150 MHz | 40 de 40 | 5e-7 | 65 ms | 200 KB | 45 KB |
 | Nucleo-L476RG | STM32L476RG, 80 MHz | 40 de 40 | 5e-7 | 369 ms | 82 KB | 32 KB |
+| ESP32-C6-LCD-1.47 | ESP32-C6, 160 MHz, sem FPU | 40 de 40 | 5e-7 | 1.034 ms | 98 KB | 208 KB |
 
 Isso mostra que a placa calcula o mesmo que o PC. Não mostra que o modelo acerta em cenas reais.
 O modelo que roda nas placas é **float**; a versão INT8 é gerada no treino, mas ainda não roda em placa.
@@ -64,6 +65,7 @@ Abra `http://localhost:8000/simulador/` no **Chrome ou Edge** (precisa de Web Se
 ## Pastas
 - `simulador/` — vídeo de exemplo ou enviado, registro sincronizado, comparação com a placa.
 - `firmware/nucleo-l476rg/` — firmware para STM32 (testado).
+- `firmware/esp32-c6-lcd/` — firmware para ESP32-C6 com tela (testado; `python compilar.py COM8`).
 - `pico2h/` — inferência em C e firmware do Pico 2; `teste/` compara placa × PC.
 - `docs/PROTOCOLO.md` — protocolo serial para portar a outras placas.
 - `modelo/` — treino, quantização INT8 e pesos.
@@ -78,6 +80,7 @@ Abra `http://localhost:8000/simulador/` no **Chrome ou Edge** (precisa de Web Se
 | Inferência C (PC) × Keras | 40/40, diferença máx. 1,1e-4 |
 | Pico 2 H | **Testado**: 40/40, diferença máx. 5e-7, 65 ms por quadro |
 | Nucleo-L476RG | **Testada**: 40/40, diferença máx. 5e-7, 369 ms por quadro, 82 KB de RAM, 32 KB de flash |
+| ESP32-C6-LCD-1.47 | **Testada**: 40/40, diferença máx. 5e-7, 1,03 s por quadro. A conferência visual da tela ainda está pendente |
 | Outras placas | Ainda não portado: o `AGENTS.md` orienta como fazer |
 | Modelo INT8 | 97,6% em validação **sintética** |
 | Cenas reais | **Falha**: na base PIROPO, 99% de falso alarme nas cenas vazias |

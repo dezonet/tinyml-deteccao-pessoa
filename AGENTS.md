@@ -21,6 +21,9 @@ Fale com o aluno em português.
 ## 2. Gerar o firmware
 - Nucleo-L476RG (**testada**): `python firmware/nucleo-l476rg/compilar.py G:\` (letra da unidade
   `NOD_L476RG`). Serve de exemplo de porte para STM32 e usa `pico2h/modelo_baixa_ram.c`.
+- ESP32-C6-LCD-1.47 (**testada**): `python firmware/esp32-c6-lcd/compilar.py COM8` (PlatformIO;
+  a primeira compilação baixa cerca de 1 GB) ou grave `pessoa_esp32c6.bin` em 0x0 com o esptool.
+  Substitui o programa da placa: antes de gravar, ofereça salvar uma cópia com `esptool read-flash`.
 - Pico 2 / Pico 2 H: pronto em `pico2h/`. `pico2h/pessoa_pico2h.uf2` já compilado, ou
   `pico2h/compilar.ps1`. Para instalar as ferramentas, veja `docs/FERRAMENTAS.md`.
 - Outra placa: crie `firmware/<placa>/` usando o SDK oficial dela (ESP-IDF ou Arduino para ESP,
