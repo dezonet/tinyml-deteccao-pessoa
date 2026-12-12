@@ -70,3 +70,6 @@ node simulador/teste_paridade.js
 cd pico2h
 python teste/teste_pico2h.py
 ```
+
+## Licença
+Código sob licença MIT (ver `LICENSE`). A base PIROPO e as ferramentas de terceiros têm licenças próprias.
