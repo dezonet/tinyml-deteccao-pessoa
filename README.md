@@ -85,5 +85,9 @@ cd pico2h
 python teste/teste_pico2h.py
 ```
 
+## Créditos
+- [@ojaneri](https://github.com/ojaneri)
+- Norton Tessaroli Dezonet ([@dezonet](https://github.com/dezonet))
+
 ## Licença
 Código sob licença MIT (ver `LICENSE`). A base PIROPO e as ferramentas de terceiros têm licenças próprias.
