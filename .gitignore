@@ -3,7 +3,7 @@ logs/
 *.exe
 *.pdb
 casos.bin
-resultado_*.csv
+/pico2h/teste/resultado_*
 videos/reais/
 modelo/saida_real/
 modelo/saida_sintetico/

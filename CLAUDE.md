@@ -13,7 +13,7 @@ Fale com o aluno em português.
 
 ## 2. Gerar o firmware
 - Pico 2 / Pico 2 H: pronto em `pico2h/`. `pico2h/pessoa_pico2h.uf2` já compilado, ou
-  `pico2h/compilar.ps1` (espera o SDK em `C:\pico`; ajuste os caminhos ao PC do aluno).
+  `pico2h/compilar.ps1`. Para instalar as ferramentas, veja `docs/FERRAMENTAS.md`.
 - Outra placa: crie `firmware/<placa>/` usando o SDK oficial dela (ESP-IDF ou Arduino para ESP,
   Pico SDK para RP2040). Reaproveite `pico2h/modelo.c`, `modelo.h` e `pesos_modelo.h` sem mudar
   e reimplemente só a E/S de `pico2h/main.c`, seguindo `docs/PROTOCOLO.md`.
@@ -40,7 +40,9 @@ no Chrome ou Edge. "Conectar placa" → escolher a porta → "Iniciar análise".
 Tudo é gravado em `logs/`. Só um programa usa a porta por vez (feche o teste Python antes).
 
 ## 6. Enviar os dados
-`python empacotar_dados.py <apelido> <placa>` junta logs e resultado em `contribuicoes/`.
+`python empacotar_dados.py <apelido> <placa> <chip> <float|int8> <flash_kb> <ram_kb>` junta logs e
+resultado em `contribuicoes/`. Flash e RAM vêm de `arm-none-eabi-size` ou `idf.py size` (medidos).
+Firmware novo: inclua `firmware/<placa>/` (só fontes, sem pasta de build) no mesmo Pull Request.
 - Mostre ao aluno o que vai ser enviado. O repositório é **público**.
 - Sem nome completo, matrícula, e-mail, imagens ou vídeos de pessoas.
 - Só abra o Pull Request (ou oriente o envio do .zip) depois do OK do aluno.

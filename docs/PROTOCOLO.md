@@ -1,8 +1,8 @@
 # Protocolo entre o PC e a placa
 
 USB serial (CDC ou ponte USB-UART), 115200 baud, 8N1. Toda resposta é **uma linha JSON**.
-A placa não imprime nada sem ser perguntada (linhas que não começam com `{` são ignoradas
-pelo teste, mas não pelo simulador, que descarta a resposta).
+Linhas que não começam com `{` (boot, logs) são ignoradas pelo teste e pelo simulador.
+Mesmo assim, evite imprimir sem ser perguntado.
 
 Pedido: `AA 55 <comando> [dados]`
 

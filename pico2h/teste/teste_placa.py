@@ -35,9 +35,10 @@ ref = [float(v) for v in subprocess.run([exe, bin_path, str(len(casos))], check=
 
 def pedir(com, dados):
     com.write(dados)
-    for _ in range(5):                      # ignora linhas que nao sao resposta JSON
+    limite = time.time() + 15               # ignora linhas que nao sao resposta JSON
+    while True:
         linha = com.readline().decode("utf-8", "replace").strip()
-        if linha.startswith("{") or not linha:
+        if linha.startswith("{") or not linha or time.time() > limite:
             break
     if not linha.startswith("{"):
         sys.exit("a placa nao respondeu")
@@ -68,6 +69,12 @@ iguais = sum((l[1] >= .5) == (l[2] >= .5) for l in linhas)
 print(f"casos: {len(linhas)} | mesma classe: {iguais} | diferenca maxima: {dif:.2e}")
 print(f"latencia: mediana {np.median(lat)/1000:.1f} ms | min {lat.min()/1000:.1f} | max {lat.max()/1000:.1f}")
 # criterio de aprovacao, fixado antes de medir (o mesmo do teste no PC)
-if iguais != len(linhas) or dif > 1e-3:
+passou = bool(iguais == len(linhas) and dif <= 1e-3)
+git = subprocess.run(["git", "-C", PICO, "rev-parse", "HEAD"], capture_output=True, text=True)
+with open(os.path.join(HERE, f"resultado_{placa}.json"), "w") as f:
+    json.dump({"identificacao": ident, "passou": passou, "mesma_classe": int(iguais), "casos": len(linhas),
+               "diferenca_maxima": float(dif), "latencia_us": {"mediana": float(np.median(lat)),
+               "min": int(lat.min()), "max": int(lat.max())}, "commit": git.stdout.strip()}, f, indent=2)
+if not passou:
     sys.exit("FALHA: a placa nao bate com o codigo no PC")
 print("OK: a placa bate com o codigo no PC")

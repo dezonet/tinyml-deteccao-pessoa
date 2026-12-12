@@ -505,7 +505,7 @@
         while ((i = resto.indexOf("\n")) >= 0) {
           const l = resto.slice(0, i).trim();
           resto = resto.slice(i + 1);
-          if (!l || !pico.espera) continue;
+          if (!l.startsWith("{") || !pico.espera) continue;   // ignora boot e logs da placa
           const entregar = pico.espera;
           pico.espera = null;
           try { entregar(JSON.parse(l)); } catch { entregar(null); }
