@@ -217,10 +217,23 @@
       <select id="placaGravada" class="btn"><option value="">nenhuma</option></select>
       <span class="status" id="placaAgora" role="status">Escolha uma placa.</span>
     </div>
-    <div class="fontes" id="placaVideos"></div>
+    <div class="fontes" id="placaVideos" hidden></div>
+    <div id="demo" hidden>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:10px 0">
+        <div style="flex:0 1 320px">
+          <video id="demoVideo" muted loop playsinline controls preload="none" style="width:100%;display:block;border-radius:6px"></video>
+          <label class="status" for="demoModo">Modo</label>
+          <select id="demoModo" class="btn">
+            <option value="real">velocidade real</option>
+            <option value="quadro">mesmo quadro</option>
+          </select>
+        </div>
+        <div id="demoCartoes" style="display:flex;flex-wrap:wrap;gap:10px;flex:1 1 360px"></div>
+      </div>
+      <canvas id="placaGrafico" style="width:100%;height:220px;display:block" aria-label="Probabilidades no simulador e nas placas ao longo do vídeo"></canvas>
+      <div class="legendas" id="demoLegenda"></div>
+    </div>
     <div id="placaMidia" style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start"></div>
-    <canvas id="placaGrafico" aria-label="Probabilidades gravadas no simulador e na placa"></canvas>
-    <div class="legendas"><span><i></i>simulador</span><span class="do-pico"><i></i>placa</span><span>traço vertical: instante do vídeo (use Iniciar análise)</span></div>
     <div style="overflow-x:auto"><table>
       <thead><tr><th>Placa</th><th>Chip</th><th>Cálculo</th><th>Mesma classe (40 casos)</th><th>Maior diferença</th><th>RAM</th><th>Flash</th></tr></thead>
       <tbody id="placasTabela"></tbody>
