@@ -1,0 +1,310 @@
+{
+ "placas": {
+  "Pico 2 H (float)": {
+   "chip": "RP2350",
+   "flash_kb": 45,
+   "ram_kb": 200,
+   "quadros": 360,
+   "passou": true,
+   "mesma_classe_pc": 360,
+   "dif_max_pc": 5.000000000143778e-07,
+   "mesma_classe_float": 360,
+   "dif_media_float": 2.468055555560992e-07,
+   "dif_max_float": 5.000000000143778e-07,
+   "latencia_ms": {
+    "mediana": 65.299,
+    "q25": 65.26275000000001,
+    "q75": 65.336,
+    "p95": 65.38715,
+    "min": 65.109,
+    "max": 65.443,
+    "n": 360
+   },
+   "ida_volta_ms_mediana": 126.45,
+   "analise": {
+    "com_pessoa": 212,
+    "detectados": 210,
+    "sem_pessoa": 148,
+    "alarmes_falsos": 1
+   },
+   "robustez": {
+    "escuro (50% do brilho)": 0.5861111111111111,
+    "claro (+60 niveis)": 0.41388888888888886,
+    "ruido sigma 10": 0.5861111111111111,
+    "ruido sigma 25": 0.5861111111111111,
+    "espelhado": 0.9833333333333333
+   },
+   "protocolo_ok": 7,
+   "protocolo_total": 7
+  },
+  "Pico 2 H (int8)": {
+   "chip": "RP2350",
+   "flash_kb": 39,
+   "ram_kb": 39,
+   "quadros": 360,
+   "passou": true,
+   "mesma_classe_pc": 360,
+   "dif_max_pc": 4.999999999588667e-07,
+   "mesma_classe_float": 360,
+   "dif_media_float": 0.003151965861111097,
+   "dif_max_float": 0.030769110000000044,
+   "latencia_ms": {
+    "mediana": 47.881,
+    "q25": 47.876,
+    "q75": 47.886,
+    "p95": 47.893,
+    "min": 47.865,
+    "max": 47.908,
+    "n": 360
+   },
+   "ida_volta_ms_mediana": 121.6,
+   "analise": {
+    "com_pessoa": 212,
+    "detectados": 210,
+    "sem_pessoa": 148,
+    "alarmes_falsos": 1
+   },
+   "robustez": {
+    "escuro (50% do brilho)": 0.5861111111111111,
+    "claro (+60 niveis)": 0.41388888888888886,
+    "ruido sigma 10": 0.5861111111111111,
+    "ruido sigma 25": 0.5861111111111111,
+    "espelhado": 0.9833333333333333
+   },
+   "protocolo_ok": 7,
+   "protocolo_total": 7,
+   "int8_x_float": {
+    "quadros": 360,
+    "mesma_classe": 360,
+    "diferenca_maxima": 0.030769110000000044,
+    "diferenca_media": 0.0031517637777777768,
+    "acerto_float": 0.9916666666666667,
+    "acerto_int8": 0.9916666666666667
+   }
+  },
+  "Nucleo-L476RG (float)": {
+   "chip": "STM32L476RG",
+   "flash_kb": 32,
+   "ram_kb": 82,
+   "quadros": 360,
+   "passou": true,
+   "mesma_classe_pc": 360,
+   "dif_max_pc": 5.000000000143778e-07,
+   "mesma_classe_float": 360,
+   "dif_media_float": 2.468055555560992e-07,
+   "dif_max_float": 5.000000000143778e-07,
+   "latencia_ms": {
+    "mediana": 368.817,
+    "q25": 368.817,
+    "q75": 368.817,
+    "p95": 368.817,
+    "min": 368.816,
+    "max": 368.817,
+    "n": 360
+   },
+   "ida_volta_ms_mediana": 1182.9,
+   "analise": {
+    "com_pessoa": 212,
+    "detectados": 210,
+    "sem_pessoa": 148,
+    "alarmes_falsos": 1
+   },
+   "robustez": {
+    "escuro (50% do brilho)": 0.5861111111111111,
+    "claro (+60 niveis)": 0.41388888888888886,
+    "ruido sigma 10": 0.5861111111111111,
+    "ruido sigma 25": 0.5861111111111111,
+    "espelhado": 0.9833333333333333
+   },
+   "protocolo_ok": 7,
+   "protocolo_total": 7
+  },
+  "Nucleo-L476RG (int8)": {
+   "chip": "STM32L476RG",
+   "flash_kb": 21,
+   "ram_kb": 37,
+   "quadros": 360,
+   "passou": true,
+   "mesma_classe_pc": 360,
+   "dif_max_pc": 4.999999999588667e-07,
+   "mesma_classe_float": 360,
+   "dif_media_float": 0.003151965861111097,
+   "dif_max_float": 0.030769110000000044,
+   "latencia_ms": {
+    "mediana": 223.069,
+    "q25": 223.054,
+    "q75": 223.105,
+    "p95": 223.114,
+    "min": 223.053,
+    "max": 223.119,
+    "n": 360
+   },
+   "ida_volta_ms_mediana": 1094.9,
+   "analise": {
+    "com_pessoa": 212,
+    "detectados": 210,
+    "sem_pessoa": 148,
+    "alarmes_falsos": 1
+   },
+   "robustez": {
+    "escuro (50% do brilho)": 0.5861111111111111,
+    "claro (+60 niveis)": 0.41388888888888886,
+    "ruido sigma 10": 0.5861111111111111,
+    "ruido sigma 25": 0.5861111111111111,
+    "espelhado": 0.9833333333333333
+   },
+   "protocolo_ok": 7,
+   "protocolo_total": 7,
+   "int8_x_float": {
+    "quadros": 360,
+    "mesma_classe": 360,
+    "diferenca_maxima": 0.030769110000000044,
+    "diferenca_media": 0.0031517637777777768,
+    "acerto_float": 0.9916666666666667,
+    "acerto_int8": 0.9916666666666667
+   }
+  },
+  "ESP32-C6 (float)": {
+   "chip": "ESP32-C6",
+   "flash_kb": 211,
+   "ram_kb": 98,
+   "quadros": 360,
+   "passou": true,
+   "mesma_classe_pc": 360,
+   "dif_max_pc": 7.399999999990747e-07,
+   "mesma_classe_float": 360,
+   "dif_media_float": 2.602500000002518e-07,
+   "dif_max_float": 7.399999999990747e-07,
+   "latencia_ms": {
+    "mediana": 1037.8215,
+    "q25": 1037.2,
+    "q75": 1039.6644999999999,
+    "p95": 1040.0202,
+    "min": 1037.083,
+    "max": 1040.149,
+    "n": 360
+   },
+   "ida_volta_ms_mediana": 1075.2,
+   "analise": {
+    "com_pessoa": 212,
+    "detectados": 210,
+    "sem_pessoa": 148,
+    "alarmes_falsos": 1
+   },
+   "robustez": {
+    "escuro (50% do brilho)": 0.5861111111111111,
+    "claro (+60 niveis)": 0.41388888888888886,
+    "ruido sigma 10": 0.5861111111111111,
+    "ruido sigma 25": 0.5861111111111111,
+    "espelhado": 0.9833333333333333
+   },
+   "protocolo_ok": 7,
+   "protocolo_total": 7
+  },
+  "ESP32-C6 (int8)": {
+   "chip": "ESP32-C6",
+   "flash_kb": 201,
+   "ram_kb": 53,
+   "quadros": 360,
+   "passou": true,
+   "mesma_classe_pc": 360,
+   "dif_max_pc": 4.999999999588667e-07,
+   "mesma_classe_float": 360,
+   "dif_media_float": 0.003151965861111097,
+   "dif_max_float": 0.030769110000000044,
+   "latencia_ms": {
+    "mediana": 94.587,
+    "q25": 94.584,
+    "q75": 94.59025,
+    "p95": 94.595,
+    "min": 94.576,
+    "max": 94.596,
+    "n": 360
+   },
+   "ida_volta_ms_mediana": 167.8,
+   "analise": {
+    "com_pessoa": 212,
+    "detectados": 210,
+    "sem_pessoa": 148,
+    "alarmes_falsos": 1
+   },
+   "robustez": {
+    "escuro (50% do brilho)": 0.5861111111111111,
+    "claro (+60 niveis)": 0.41388888888888886,
+    "ruido sigma 10": 0.5861111111111111,
+    "ruido sigma 25": 0.5861111111111111,
+    "espelhado": 0.9833333333333333
+   },
+   "protocolo_ok": 7,
+   "protocolo_total": 7,
+   "int8_x_float": {
+    "quadros": 360,
+    "mesma_classe": 360,
+    "diferenca_maxima": 0.030769110000000044,
+    "diferenca_media": 0.0031517637777777768,
+    "acerto_float": 0.9916666666666667,
+    "acerto_int8": 0.9916666666666667
+   }
+  }
+ },
+ "piropo": {
+  "float": {
+   "conv2B_test1": {
+    "quadros": 350,
+    "com_pessoa": 204,
+    "vazios": 146,
+    "detectados": 204,
+    "falsos_alarmes": 144
+   },
+   "conv2B_test2": {
+    "quadros": 140,
+    "com_pessoa": 113,
+    "vazios": 27,
+    "detectados": 113,
+    "falsos_alarmes": 27
+   },
+   "conv2B_test3": {
+    "quadros": 275,
+    "com_pessoa": 184,
+    "vazios": 91,
+    "detectados": 184,
+    "falsos_alarmes": 91
+   },
+   "total": {
+    "quadros": 765,
+    "acerto": 0.657516339869281,
+    "deteccao": 1.0,
+    "falso_alarme": 0.9924242424242424
+   }
+  },
+  "int8": {
+   "conv2B_test1": {
+    "quadros": 350,
+    "com_pessoa": 204,
+    "vazios": 146,
+    "detectados": 204,
+    "falsos_alarmes": 144
+   },
+   "conv2B_test2": {
+    "quadros": 140,
+    "com_pessoa": 113,
+    "vazios": 27,
+    "detectados": 113,
+    "falsos_alarmes": 27
+   },
+   "conv2B_test3": {
+    "quadros": 275,
+    "com_pessoa": 184,
+    "vazios": 91,
+    "detectados": 184,
+    "falsos_alarmes": 91
+   },
+   "total": {
+    "quadros": 765,
+    "acerto": 0.657516339869281,
+    "deteccao": 1.0,
+    "falso_alarme": 0.9924242424242424
+   }
+  }
+ }
+}

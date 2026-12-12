@@ -29,3 +29,5 @@ paper/artigo/*.fls
 paper/artigo/b1.txt
 paper/artigo/b2.txt
 paper/artigo/*.png
+paper/artigo/dados.log
+paper/artigo/_quadros.bin
