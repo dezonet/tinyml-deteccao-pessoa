@@ -59,7 +59,7 @@
     figura(foto, "A placa usada no teste.");
     const v = document.createElement("video");
     v.src = `../midia/${atual.placa}.webm`; v.muted = v.loop = v.autoplay = v.playsInline = v.controls = true;
-    figura(v, "Filmagem da placa durante um teste. LED verde aceso = pessoa detectada. Não está sincronizada com o gráfico.");
+    figura(v, "Filmagem da placa durante um teste (" + (atual.placa.startsWith("esp32") ? "a tela mostra o resultado" : "LED verde aceso = pessoa detectada") + "). Não está sincronizada com o gráfico.");
   }
 
   // so o modelo; numera apenas quando ha mais de um envio da mesma placa
