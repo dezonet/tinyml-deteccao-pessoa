@@ -9,3 +9,4 @@ modelo/saida_real/
 modelo/saida_sintetico/
 contribuicoes/*.zip
 PIROPO/
+*.elf

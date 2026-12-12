@@ -6,14 +6,26 @@ um simulador no navegador e a comparação quadro a quadro entre os dois.
 ## Quer testar na sua placa?
 
 1. `git clone` deste repositório.
-2. Plugue a placa na USB.
-3. Abra a pasta no [Claude Code](https://claude.com/claude-code) e peça:
-   > Siga o CLAUDE.md: identifique minha placa, gere o firmware, teste, abra o simulador e empacote os dados.
+2. Plugue a placa na USB (use um cabo de **dados**).
+3. Abra a pasta em um agente de código e peça:
+   > Siga o AGENTS.md: identifique minha placa, gere o firmware, teste, abra o simulador e empacote os dados.
 4. Envie os dados por Pull Request em `contribuicoes/` (ou mande o `.zip` ao grupo).
 
-O Claude pede seu OK antes de gravar a placa e antes de enviar qualquer coisa.
+O agente deve pedir seu OK antes de gravar a placa e antes de enviar qualquer coisa.
 
-Sem o Claude: Pico 2 / 2 H usa `pico2h/pessoa_pico2h.uf2` (segure BOOTSEL, plugue, copie o arquivo).
+### Qual agente usar
+
+| Agente | Instalar | Abrir | Custo |
+|---|---|---|---|
+| [opencode](https://opencode.ai/docs/) | `npm install -g @opencode/cli` | `opencode` | Tem modelos grátis no OpenCode Zen (conta necessária; oferta pode mudar) |
+| [Codex](https://github.com/openai/codex) | `npm install -g @openai/codex` | `codex` | O [plano grátis](https://developers.openai.com/codex/pricing) inclui Codex com limites baixos; se a CLI recusar a conta grátis, use o app de desktop |
+| [Claude Code](https://claude.com/claude-code) | ver o site | `claude` | Plano pago |
+
+Os três leem o `AGENTS.md` (o Claude Code, pelo `CLAUDE.md`). No Codex, autorize o acesso à porta
+serial e a instalação de pacotes quando ele pedir. O guia foi escrito para os três, mas até agora
+só o Claude Code foi usado de fato.
+
+Sem agente: Pico 2 / 2 H usa `pico2h/pessoa_pico2h.uf2` (segure BOOTSEL, plugue, copie o arquivo).
 Depois:
 
 ```powershell
@@ -32,7 +44,8 @@ Abra `http://localhost:8000/simulador/` no **Chrome ou Edge** (precisa de Web Se
 
 ## Pastas
 - `simulador/` — vídeo de exemplo ou enviado, registro sincronizado, comparação com a placa.
-- `pico2h/` — inferência em C e firmware de referência; `teste/` compara placa × PC.
+- `firmware/nucleo-l476rg/` — firmware para STM32 (testado).
+- `pico2h/` — inferência em C e firmware do Pico 2; `teste/` compara placa × PC.
 - `docs/PROTOCOLO.md` — protocolo serial para portar a outras placas.
 - `modelo/` — treino, quantização INT8 e pesos.
 - `videos/` — vídeos de exemplo **sintéticos**.
@@ -45,7 +58,8 @@ Abra `http://localhost:8000/simulador/` no **Chrome ou Edge** (precisa de Web Se
 | Inferência JS (simulador) × Keras | 40/40, diferença máx. 1,1e-4 |
 | Inferência C (PC) × Keras | 40/40, diferença máx. 1,1e-4 |
 | Firmware Pico 2 | Compila; **ainda não testado em placa** |
-| Outras placas | Ainda não portado: o CLAUDE.md orienta como fazer |
+| Nucleo-L476RG | **Testada**: 40/40, diferença máx. 5e-7, 369 ms por quadro, 82 KB de RAM, 32 KB de flash |
+| Outras placas | Ainda não portado: o `AGENTS.md` orienta como fazer |
 | Modelo INT8 | 97,6% em validação **sintética** |
 | Cenas reais | **Falha**: na base PIROPO, 99% de falso alarme nas cenas vazias |
 
