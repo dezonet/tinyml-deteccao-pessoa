@@ -8,6 +8,7 @@
   const OUTRAS = ["#c2255c", "#1c7ed6", "#0c8599", "#a0720b"];
   const video = $("demoVideo");
   let placas = [], escolhidas = [], nomeVideo = "pessoa_atravessa.webm", series = [], cartoes = [];
+  let videoTocou = false, inicio = 0, laco = 0;
 
   const br = (v, c) => v.toFixed(c).replace(".", ",");
   const pct = v => br(v * 100, 1) + "%";
@@ -106,6 +107,7 @@
     incluir("simulador", tinta, serie(quadros(base, nomeVideo), 1, 0), { simulador: true });
     comDados.forEach(p => incluir(nomePlaca(p), corDe(p),
       serie(quadros(p, nomeVideo), 2, real() ? p.latencia_ms / 1000 : 0), { placa: p }, `../midia/${p.placa}.jpg`));
+    if (!laco) laco = requestAnimationFrame(animar);
     desenhar();
   }
 
@@ -115,6 +117,10 @@
     return r;
   }
 
+  // relogio: o do video; se ele nao tocar (celular, economia de energia), um relogio proprio
+  const duracao = () => video.duration || 6;
+  const instante = () => videoTocou ? video.currentTime : ((performance.now() - inicio) / 1000) % duracao();
+
   function desenhar() {
     const c = $("placaGrafico"), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
     if (!w || !series.length) return;
@@ -122,7 +128,7 @@
     const g = c.getContext("2d");
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const regua = getComputedStyle(document.documentElement).getPropertyValue("--regua");
-    const dur = video.duration || 6, t = video.currentTime || 0;
+    const dur = duracao(), t = instante();
     const X = s => Math.min(s / dur, 1) * (w - 6) + 1, Y = p => 4 + (1 - p) * (h - 8);
     g.fillStyle = regua;
     [0, 0.5, 1].forEach(v => g.fillRect(0, Math.round(Y(v)), w, 1));
@@ -169,7 +175,7 @@
 
   function animar() {
     desenhar();
-    if (!video.paused) requestAnimationFrame(animar);
+    laco = series.length ? requestAnimationFrame(animar) : 0;
   }
 
   function tabela() {
@@ -205,6 +211,7 @@
   function tocarVideo(nome) {
     nomeVideo = nome;
     [...$("placaVideos").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.video === nome ? "true" : "false"));
+    videoTocou = false; inicio = performance.now();
     video.src = "../videos/" + nome;
     video.play().catch(() => {});
     preparar();
@@ -238,7 +245,7 @@
     .catch(() => { $("placaAgora").textContent = "Índice de placas indisponível (abra com servidor.py)."; });
 
   $("demoModo").addEventListener("change", preparar);
-  video.addEventListener("play", animar);
+  video.addEventListener("playing", () => { videoTocou = true; });
   video.addEventListener("seeked", desenhar);
   video.addEventListener("timeupdate", desenhar);     // cobre abas em segundo plano
   video.addEventListener("loadedmetadata", desenhar);
