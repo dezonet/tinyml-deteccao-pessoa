@@ -86,7 +86,7 @@ python teste/teste_pico2h.py
 ```
 
 ## Créditos
-- [@ojaneri](https://github.com/ojaneri)
+- Osvaldo Janeri Filho ([@ojaneri](https://github.com/ojaneri))
 - Norton Tessaroli Dezonet ([@dezonet](https://github.com/dezonet))
 
 ## Licença
