@@ -1,5 +1,8 @@
 # TinyML: detecção de pessoa em microcontroladores
 
+**Disciplina Sistemas Embarcados - PPGEE - Prof. Max - UTFPR 2026.2**  
+Autores: Osvaldo Janeri Filho, Norton Tessaroli Dezonet e Vinicius Antunes
+
 Trabalho de Sistemas Embarcados: um classificador pequeno (96×96, cinza) que roda **local** na placa,
 um simulador no navegador e a comparação quadro a quadro entre os dois.
 
@@ -116,6 +119,8 @@ python teste/teste_pico2h.py
 ```
 
 ## Créditos
+Disciplina Sistemas Embarcados - PPGEE - Prof. Max - UTFPR 2026.2
+
 - Osvaldo Janeri Filho ([@ojaneri](https://github.com/ojaneri))
 - Norton Tessaroli Dezonet ([@dezonet](https://github.com/dezonet))
 - Vinicius Antunes ([@Viniantus](https://github.com/Viniantus))

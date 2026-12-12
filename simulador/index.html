@@ -38,6 +38,7 @@
   .topo-placa a:hover { border-color: var(--ouro); }
   .topo-placa a:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; }
 
+  .topo-placa p.credito { font-size: 15px; color: var(--silk); border-left: 3px solid var(--ouro); padding-left: 12px; }
   .tempo-real { margin-top: 34px; }
   .faixa { display: grid; grid-template-columns: 56px 190px 1fr 108px; gap: 14px; align-items: center; margin-top: 8px; }
   .faixa img { width: 56px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid var(--ouro); }
@@ -166,6 +167,7 @@
   <div class="wrap">
     <h1>Detecção de pessoa em três microcontroladores</h1>
     <p>A mesma rede neural, com 3.585 parâmetros, roda dentro de cada placa sem internet. Aqui você compara o que cada uma respondeu com o cálculo feito no computador.</p>
+    <p class="credito">Disciplina Sistemas Embarcados - PPGEE - Prof. Max - UTFPR 2026.2<br><a href="https://github.com/ojaneri">Osvaldo Janeri Filho</a>, <a href="https://github.com/dezonet">Norton Tessaroli Dezonet</a> e <a href="https://github.com/Viniantus">Vinicius Antunes</a></p>
     <nav aria-label="Nesta página">
       <a href="#placas">Ver as placas</a>
       <a href="#simulador">Testar no navegador</a>
@@ -345,6 +347,8 @@
   </section>
 
   <footer>
+    <strong>Disciplina Sistemas Embarcados - PPGEE - Prof. Max - UTFPR 2026.2</strong><br>
+    Autores: <a href="https://github.com/ojaneri">Osvaldo Janeri Filho</a>, <a href="https://github.com/dezonet">Norton Tessaroli Dezonet</a> e <a href="https://github.com/Viniantus">Vinicius Antunes</a>.<br><br>
     Latência e análises por segundo do quadro Leitura são do navegador; os números das placas são os medidos nelas. Os vídeos de exemplo e o treino
     usam dados sintéticos: a acurácia vale para o pipeline, não para o cenário real.
   </footer>
