@@ -4,150 +4,255 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Detecção de pessoa · TinyML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;600;700&family=Sofia+Sans+Extra+Condensed:wght@600;800&display=swap" rel="stylesheet">
 <style>
-  /* Papel, tinta e um único sinal de alerta. Sem cartões, sem gradientes. */
+  /* Bancada: verde da mascara de solda, serigrafia clara e dourado dos contatos. */
   :root {
-    --papel: #F2EFE7;
-    --superficie: #FBFAF6;
-    --tinta: #1C2433;
-    --tinta-2: #5B6577;
-    --regua: #D6D1C4;
-    --alerta: #D9432B;
-    --ok: #2F6B57;
-    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
-    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --papel: #EDF1EF; --superficie: #FFFFFF; --tinta: #10231D; --tinta-2: #51665E; --regua: #CFDAD5;
+    --alerta: #C8372D; --ok: #16794A;
+    --mascara: #0C4A37; --mascara-2: #083527; --silk: #EFF7F2; --silk-2: #A9C9BB; --ouro: #E2BC5E;
+    --cond: "Sofia Sans Extra Condensed", "Bahnschrift", "Arial Narrow", sans-serif;
+    --sans: "Sofia Sans", "Segoe UI", system-ui, sans-serif;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --papel: #0B1411; --superficie: #12201B; --tinta: #E5EFE9; --tinta-2: #93AAA0; --regua: #28392F;
+            --alerta: #F0665B; --ok: #4CC587; --mascara: #0A3A2B; --mascara-2: #062219; }
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   html, body { margin: 0; background: var(--papel); color: var(--tinta); font-family: var(--sans); }
-  body { font-size: 15px; line-height: 1.5; min-height: 100vh; }
+  body { font-size: 16px; line-height: 1.5; }
+  a { color: inherit; text-underline-offset: 3px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
 
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 36px 32px 48px; }
+  /* ---- topo: a bancada ---- */
+  .topo-placa { background: linear-gradient(var(--mascara), var(--mascara-2)); color: var(--silk); padding: 40px 0 34px; }
+  h1 { font-family: var(--cond); font-weight: 800; font-size: clamp(42px, 7vw, 78px); line-height: .94; margin: 0; max-width: 22ch; }
+  .topo-placa p { color: var(--silk-2); max-width: 62ch; margin: 16px 0 0; font-size: 18px; }
+  .topo-placa nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .topo-placa nav a { border: 1px solid rgba(239,247,242,.3); border-radius: 999px; padding: 7px 16px; text-decoration: none; font-weight: 600; }
+  .topo-placa nav a:first-child { background: var(--ouro); border-color: var(--ouro); color: #1B1604; }
+  .topo-placa a:hover { border-color: var(--ouro); }
+  .topo-placa a:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; }
 
-  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
-           padding-bottom: 20px; border-bottom: 1px solid var(--regua); }
-  h1 { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1.05; margin: 0;
-       letter-spacing: -0.01em; }
-  header p { margin: 10px 0 0; color: var(--tinta-2); max-width: 56ch; }
+  .tempo-real { margin-top: 34px; }
+  .faixa { display: grid; grid-template-columns: 56px 190px 1fr 108px; gap: 14px; align-items: center; margin-top: 8px; }
+  .faixa img { width: 56px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid var(--ouro); }
+  .faixa .nome { font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .faixa .ms { white-space: nowrap; font-family: var(--cond); font-weight: 800; font-size: 30px; text-align: right; font-variant-numeric: tabular-nums; color: var(--cor); }
+  .trilha { height: 30px; background: rgba(0,0,0,.28); border-radius: 3px; overflow: hidden; }
+  .trilha i { display: block; height: 100%; animation: varre 3s linear infinite;
+    background: repeating-linear-gradient(90deg, var(--cor) 0 calc(var(--p) - 2px), transparent calc(var(--p) - 2px) var(--p)); }
+  @keyframes varre { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  .tempo-real > p { font-size: 14px; margin-top: 12px; }
+  @media (max-width: 620px) {
+    .faixa { grid-template-columns: 1fr auto; gap: 4px 12px; margin-top: 14px; }
+    .faixa img { display: none; }
+    .faixa .trilha { grid-column: 1 / -1; order: 3; height: 20px; }
+  }
 
-  .estado { font-size: 14px; padding: 8px 14px; border: 1px solid var(--tinta); border-radius: 999px;
-            white-space: nowrap; transition: background .2s, color .2s, border-color .2s; }
+  /* ---- secoes ---- */
+  .secao { padding: 44px 0 0; scroll-margin-top: 8px; }
+  .secao > h2, .secao .cabeca h2 { font-family: var(--cond); font-weight: 800; font-size: 40px; line-height: 1; margin: 0 0 6px; }
+  .secao > .explica, .cabeca .explica { color: var(--tinta-2); margin: 0 0 18px; max-width: 70ch; }
+  .cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+  .painel { background: var(--superficie); border: 1px solid var(--regua); border-radius: 12px; padding: 22px; }
+
+  .estado { font-weight: 600; padding: 8px 16px; border: 1px solid var(--tinta); border-radius: 999px; white-space: nowrap; transition: background .2s, color .2s; }
   .estado[data-s="evento"] { background: var(--alerta); border-color: var(--alerta); color: #fff; }
   .estado[data-s="analisando"] { background: var(--tinta); color: var(--papel); }
 
-  main { display: grid; grid-template-columns: 1.55fr 1fr; gap: 40px; margin-top: 28px; }
-  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+  main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 36px; }
+  @media (max-width: 920px) { main { grid-template-columns: minmax(0, 1fr); } }
+  h2, h3 { font-size: 15px; font-weight: 700; margin: 0 0 12px; }
 
-  h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; color: var(--tinta-2); }
-
-  /* ---- monitor ---- */
   .fontes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .chip, .btn {
-    font: inherit; font-size: 14px; color: var(--tinta); background: transparent;
-    border: 1px solid var(--regua); border-radius: 6px; padding: 7px 12px; cursor: pointer;
-  }
-  .chip[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
-  .btn.principal { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+  .chip, .btn { font: inherit; font-size: 15px; color: var(--tinta); background: var(--superficie); border: 1px solid var(--regua); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  .chip[aria-pressed="true"], .btn.principal { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
   .btn:hover, .chip:hover { border-color: var(--tinta); }
-  .chip:focus-visible, .btn:focus-visible, .upload input:focus-visible + span {
-    outline: 2px solid var(--tinta); outline-offset: 2px;
-  }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .chip:focus-visible, .btn:focus-visible, .upload input:focus-visible + span { outline: 3px solid var(--ok); outline-offset: 2px; }
   .upload { position: relative; display: inline-block; }
   .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 
-  .tela { position: relative; background: #0E1219; border-radius: 4px; overflow: hidden; }
+  .tela { position: relative; background: #07100D; border-radius: 8px; overflow: hidden; }
   .tela video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
-  .tela .legenda {
-    position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: #E8E4D8;
-    font-variant-numeric: tabular-nums; background: rgba(14,18,25,.7); padding: 3px 8px; border-radius: 3px;
-  }
-
+  .tela .legenda { position: absolute; left: 12px; bottom: 10px; font-size: 13px; color: #EFF7F2; font-variant-numeric: tabular-nums; background: rgba(7,16,13,.75); padding: 3px 8px; border-radius: 4px; }
   .linha-tempo { margin-top: 14px; }
   .linha-tempo canvas { width: 100%; height: 44px; display: block; }
-  .linha-tempo .escala { display: flex; justify-content: space-between; font-size: 12px; color: var(--tinta-2);
-                         font-variant-numeric: tabular-nums; margin-top: 4px; }
-
+  .linha-tempo .escala { display: flex; justify-content: space-between; font-size: 13px; color: var(--tinta-2); margin-top: 4px; }
   .entrada { display: flex; gap: 16px; align-items: center; margin-top: 22px; }
-  .entrada canvas { width: 96px; height: 96px; image-rendering: pixelated; border: 1px solid var(--regua); }
+  .entrada canvas { width: 96px; height: 96px; image-rendering: pixelated; border: 2px solid var(--regua); flex: none; }
   .entrada p { margin: 0; color: var(--tinta-2); font-size: 14px; max-width: 46ch; }
 
-  /* ---- leitura ---- */
-  .leitura .numero { font-family: var(--serif); font-size: 76px; line-height: 1; font-variant-numeric: tabular-nums;
-                     letter-spacing: -0.02em; }
-  .leitura .numero small { font-size: 30px; color: var(--tinta-2); margin-left: 2px; }
-  .leitura .rotulo { font-size: 16px; margin-top: 8px; min-height: 1.5em; }
-
-  .escala-p { position: relative; height: 10px; background: var(--regua); margin-top: 22px; border-radius: 2px; }
-  .escala-p .preench { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--tinta);
-                       transition: width .15s linear, background .2s; }
+  .leitura .numero { font-family: var(--cond); font-weight: 800; font-size: 108px; line-height: .95; font-variant-numeric: tabular-nums; }
+  .leitura .numero small { font-size: 40px; color: var(--tinta-2); margin-left: 3px; }
+  .leitura .rotulo { margin-top: 8px; min-height: 1.5em; }
+  .escala-p { position: relative; height: 14px; background: var(--regua); margin-top: 20px; border-radius: 3px; }
+  .escala-p .preench { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--tinta); border-radius: 3px; transition: width .15s linear, background .2s; }
   .escala-p.alerta .preench { background: var(--alerta); }
-  .escala-p .limiar { position: absolute; top: -6px; bottom: -6px; left: 50%; width: 1px; background: var(--tinta); }
-  .escala-p-rotulos { display: flex; justify-content: space-between; font-size: 12px; color: var(--tinta-2);
-                      margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .escala-p .limiar { position: absolute; top: -6px; bottom: -6px; left: 50%; width: 2px; background: var(--tinta); }
+  .escala-p-rotulos { display: flex; justify-content: space-between; font-size: 13px; color: var(--tinta-2); margin-top: 8px; }
   .escala-p-rotulos span:nth-child(2) { transform: translateX(-50%); }
-
-  .confirma { margin-top: 18px; font-size: 14px; color: var(--tinta-2); }
+  .confirma { margin-top: 18px; font-size: 15px; color: var(--tinta-2); }
   .confirma .pontos { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 8px; }
-  .confirma .pontos i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--tinta-2); }
+  .confirma .pontos i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--tinta-2); }
   .confirma .pontos i.on { background: var(--tinta); border-color: var(--tinta); }
-
-  .saida { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--regua); display: flex; gap: 22px; }
+  .saida { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--regua); display: flex; flex-wrap: wrap; gap: 22px; }
   .saida .item { font-size: 14px; color: var(--tinta-2); }
-  .saida .item b { display: block; font-size: 20px; color: var(--tinta); font-weight: 400;
-                   font-variant-numeric: tabular-nums; font-family: var(--serif); }
+  .saida .item b { display: block; font-family: var(--cond); font-size: 28px; font-weight: 600; line-height: 1.1; color: var(--tinta); font-variant-numeric: tabular-nums; }
   .saida .led { display: inline-flex; align-items: center; gap: 8px; color: var(--tinta); }
-  .saida .led i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--tinta-2); }
-  .saida .led.aceso i { background: var(--alerta); border-color: var(--alerta); }
+  .saida .led i { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--tinta-2); }
+  .saida .led.aceso i { background: var(--alerta); border-color: var(--alerta); box-shadow: 0 0 10px 2px var(--alerta); }
 
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 600; color: var(--tinta-2); padding: 6px 12px 6px 0; border-bottom: 2px solid var(--regua); }
+  td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--regua); }
   .registro { margin-top: 26px; }
-  .registro table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  .registro th { text-align: left; font-weight: 400; color: var(--tinta-2); padding: 6px 0; border-bottom: 1px solid var(--regua); }
-  .registro td { padding: 8px 0; border-bottom: 1px solid var(--regua); }
   .registro .vazio { color: var(--tinta-2); padding: 14px 0; }
 
-  .pico { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--regua); }
-  .pico .barra-pico { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
-  .pico .status { font-size: 14px; color: var(--tinta-2); }
-  .pico .status.erro { color: var(--alerta); }
-  .pico canvas { width: 100%; height: 160px; display: block; margin-top: 14px; }
-  .pico .legendas { font-size: 13px; color: var(--tinta-2); display: flex; gap: 18px; margin-top: 6px; }
-  .pico .legendas i { display: inline-block; width: 18px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--tinta); }
-  .pico .legendas .do-pico i { background: var(--alerta); }
-  .pico .saida { flex-wrap: wrap; }
-  .pico table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 18px; }
-  .pico th { text-align: left; font-weight: 400; color: var(--tinta-2); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--regua); }
-  .pico td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--regua); }
+  .barra-pico { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .status { font-size: 14px; color: var(--tinta-2); }
+  .status.erro { color: var(--alerta); }
+  .pico canvas { width: 100%; height: 170px; display: block; margin-top: 14px; }
+  .legendas { font-size: 14px; color: var(--tinta-2); display: flex; flex-wrap: wrap; gap: 18px; margin-top: 8px; }
+  .legendas i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; background: var(--tinta); }
+  .legendas .do-pico i { background: var(--alerta); }
+  .rolagem { overflow-x: auto; margin-top: 18px; }
+
+  .demo-grade { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 760px) { .demo-grade { grid-template-columns: minmax(0, 1fr); } }
+  .demo-grade video { width: 100%; display: block; border-radius: 8px; background: #07100D; margin-bottom: 10px; }
+  #demoCartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  .cartao { border: 1px solid var(--regua); border-top: 5px solid var(--cor); border-radius: 8px; padding: 10px 12px; }
+  .cartao .nome { font-weight: 700; margin-bottom: 8px; overflow-wrap: anywhere; }
+  .cartao img { width: 100%; height: 92px; object-fit: cover; border-radius: 4px; display: block; }
+  .cartao .valor { font-family: var(--cond); font-weight: 800; font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .cartao .trilho { height: 8px; background: var(--regua); border-radius: 4px; overflow: hidden; }
+  .cartao .trilho div { height: 100%; width: 0; background: var(--cor); }
+  .cartao .led { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; font-weight: 600; }
+  .cartao .led::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--tinta-2); flex: none; }
+  .cartao .led.aceso::before { background: #35D07F; border-color: #35D07F; box-shadow: 0 0 10px 3px rgba(53,208,127,.7); }
+  .cartao .status { min-height: 3em; }
+  #placaMidia figure { margin: 18px 0 0; max-width: 420px; }
+  #placaMidia video { width: 100%; max-height: 420px; object-fit: contain; display: block; border-radius: 8px; }
+
+  .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; }
+  .videos figure { margin: 0; }
+  .videos video { width: 100%; display: block; border-radius: 10px; background: #07100D; aspect-ratio: 16 / 9; }
+  .videos figcaption { margin-top: 8px; color: var(--tinta-2); font-size: 14px; }
 
   .diario { margin-top: 22px; }
   .diario .topo { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
-  .diario .status { font-size: 13px; color: var(--tinta-2); }
-  .diario .linhas { height: 230px; overflow-y: auto; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--regua);
-                    font: 12px/1.6 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .diario .status { font-size: 13px; }
+  .diario .linhas { height: 230px; overflow-y: auto; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--regua); border-radius: 8px; font: 12px/1.6 ui-monospace, Consolas, monospace; }
   .diario .linhas div { white-space: pre-wrap; }
   .diario .linhas .evento, .diario .linhas .erro { color: var(--alerta); }
   .diario .linhas .pico, .diario .linhas .video { font-weight: 700; }
 
-  footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--regua); color: var(--tinta-2);
-           font-size: 13px; max-width: 88ch; }
+  footer { margin-top: 48px; padding: 18px 0 40px; border-top: 1px solid var(--regua); color: var(--tinta-2); font-size: 14px; max-width: 88ch; }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition: none !important; }
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>Detecção de pessoa</h1>
-      <p>Simulação do firmware embarcado (referência: Pico 2 H). O mesmo classificador roda aqui no navegador, sobre vídeo real ou de exemplo.</p>
-      <p><a href="#h-placas">▶ Ver a demonstração com os registros das placas reais (uma ou todas juntas)</a></p>
+<header class="topo-placa">
+  <div class="wrap">
+    <h1>Detecção de pessoa em três microcontroladores</h1>
+    <p>A mesma rede neural, com 3.585 parâmetros, roda dentro de cada placa sem internet. Aqui você compara o que cada uma respondeu com o cálculo feito no computador.</p>
+    <nav aria-label="Nesta página">
+      <a href="#placas">Ver as placas</a>
+      <a href="#simulador">Testar no navegador</a>
+      <a href="#videos">Assistir aos vídeos</a>
+      <a href="https://github.com/ojaneri/tinyml-deteccao-pessoa">Código no GitHub</a>
+    </nav>
+    <div class="tempo-real">
+      <div class="faixa" style="--cor:#7BE3A1;--p:2.177%">
+        <img src="../midia/pico2.jpg" alt="">
+        <span class="nome">Raspberry Pi Pico 2</span>
+        <span class="trilha" aria-hidden="true"><i></i></span>
+        <span class="ms">65 ms</span>
+      </div>
+      <div class="faixa" style="--cor:#FFB25C;--p:12.293%">
+        <img src="../midia/nucleo-l476rg.jpg" alt="">
+        <span class="nome">STM32 Nucleo-L476RG</span>
+        <span class="trilha" aria-hidden="true"><i></i></span>
+        <span class="ms">369 ms</span>
+      </div>
+      <div class="faixa" style="--cor:#D0AEFF;--p:34.483%">
+        <img src="../midia/esp32-c6-lcd.jpg" alt="">
+        <span class="nome">ESP32-C6 com tela</span>
+        <span class="trilha" aria-hidden="true"><i></i></span>
+        <span class="ms">1.034 ms</span>
+      </div>
+      <p>Cada bloco é um quadro analisado. A faixa corre em tempo real e recomeça a cada 3 segundos (só o cálculo, sem a transmissão USB).</p>
     </div>
-    <div class="estado" id="estado" data-s="parado">Parado</div>
-  </header>
+  </div>
+</header>
 
+<div class="wrap">
+  <section class="secao pico" id="placas" aria-labelledby="h-placas">
+    <h2 id="h-placas">O que cada placa respondeu</h2>
+    <p class="explica">Reprodução dos registros gravados em cada placa real, comparados com o simulador.</p>
+    <div class="painel">
+    <div class="barra-pico">
+      <label class="status" for="placaGravada">Placa</label>
+      <select id="placaGravada" class="btn"><option value="">nenhuma</option></select>
+      <span class="status" id="placaAgora" role="status">Escolha uma placa.</span>
+    </div>
+    <div class="fontes" id="placaVideos" hidden></div>
+    <div id="demo" hidden>
+      <div class="demo-grade">
+        <div>
+          <video id="demoVideo" muted loop playsinline controls preload="none"></video>
+          <label class="status" for="demoModo">Modo</label>
+          <select id="demoModo" class="btn">
+            <option value="real">velocidade real</option>
+            <option value="quadro">mesmo quadro</option>
+          </select>
+        </div>
+        <div id="demoCartoes"></div>
+      </div>
+      <canvas id="placaGrafico" aria-label="Probabilidades no simulador e nas placas ao longo do vídeo"></canvas>
+      <div class="legendas" id="demoLegenda"></div>
+    </div>
+    <div id="placaMidia"></div>
+    <div class="rolagem"><table>
+      <thead><tr><th>Placa</th><th>Chip</th><th>Cálculo</th><th>Mesma classe (40 casos)</th><th>Maior diferença</th><th>RAM</th><th>Flash</th></tr></thead>
+      <tbody id="placasTabela"></tbody>
+    </table></div>
+    </div>
+  </section>
+
+  <section class="secao" id="videos" aria-labelledby="h-videos">
+    <h2 id="h-videos">Vídeos do trabalho</h2>
+    <p class="explica">As placas filmadas durante os testes, com narração em português.</p>
+    <div class="videos">
+      <figure>
+        <video controls preload="none" playsinline poster="../midia/demonstracao.jpg" src="../midia/demonstracao.mp4"></video>
+        <figcaption>As três placas em um minuto e meio.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="secao" id="simulador" aria-labelledby="h-sim">
+    <div class="cabeca">
+      <div>
+        <h2 id="h-sim">Simulador no navegador</h2>
+        <p class="explica">O mesmo classificador roda aqui, sobre vídeo de exemplo ou enviado por você. O vídeo não sai do seu computador.</p>
+      </div>
+      <div class="estado" id="estado" data-s="parado">Parado</div>
+    </div>
+    <div class="painel">
   <main>
     <section aria-labelledby="h-monitor">
-      <h2 id="h-monitor">Monitor</h2>
+      <h3 id="h-monitor">Vídeo analisado</h3>
       <div class="fontes" id="fontes" role="group" aria-label="Fonte de vídeo"></div>
       <div class="fontes">
         <label class="upload btn">Enviar vídeo…<input type="file" id="arquivo" accept="video/*" aria-label="Enviar vídeo"></label>
@@ -181,7 +286,7 @@
     </section>
 
     <section class="leitura" aria-labelledby="h-leitura">
-      <h2 id="h-leitura">Leitura</h2>
+      <h3 id="h-leitura">Leitura</h3>
       <div class="numero" id="kProb">—<small>%</small></div>
       <div class="rotulo" id="rotulo">Aguardando análise</div>
 
@@ -210,39 +315,13 @@
       </div>
     </section>
   </main>
-
-  <section class="pico" aria-labelledby="h-placas">
-    <h2 id="h-placas">Dados das placas (gravados)</h2>
-    <div class="barra-pico">
-      <label class="status" for="placaGravada">Placa</label>
-      <select id="placaGravada" class="btn"><option value="">nenhuma</option></select>
-      <span class="status" id="placaAgora" role="status">Escolha uma placa.</span>
     </div>
-    <div class="fontes" id="placaVideos" hidden></div>
-    <div id="demo" hidden>
-      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:10px 0">
-        <div style="flex:0 1 320px">
-          <video id="demoVideo" muted loop playsinline controls preload="none" style="width:100%;display:block;border-radius:6px"></video>
-          <label class="status" for="demoModo">Modo</label>
-          <select id="demoModo" class="btn">
-            <option value="real">velocidade real</option>
-            <option value="quadro">mesmo quadro</option>
-          </select>
-        </div>
-        <div id="demoCartoes" style="display:flex;flex-wrap:wrap;gap:10px;flex:1 1 360px"></div>
-      </div>
-      <canvas id="placaGrafico" style="width:100%;height:220px;display:block" aria-label="Probabilidades no simulador e nas placas ao longo do vídeo"></canvas>
-      <div class="legendas" id="demoLegenda"></div>
-    </div>
-    <div id="placaMidia" style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start"></div>
-    <div style="overflow-x:auto"><table>
-      <thead><tr><th>Placa</th><th>Chip</th><th>Cálculo</th><th>Mesma classe (40 casos)</th><th>Maior diferença</th><th>RAM</th><th>Flash</th></tr></thead>
-      <tbody id="placasTabela"></tbody>
-    </table></div>
   </section>
 
-  <section class="pico" aria-labelledby="h-pico">
-    <h2 id="h-pico">Simulador × Placa (ao vivo, pela USB)</h2>
+  <section class="secao pico" aria-labelledby="h-pico">
+    <h2 id="h-pico">Ligue a sua placa</h2>
+    <p class="explica">Com a placa na USB e o firmware gravado, o Chrome ou o Edge envia os mesmos quadros para ela e compara ao vivo. Inicie a análise no simulador acima.</p>
+    <div class="painel">
     <div class="barra-pico">
       <button class="btn principal" id="conectar" type="button">Conectar placa</button>
       <button class="btn" id="exportar" type="button" disabled>Exportar CSV</button>
@@ -258,14 +337,15 @@
       <div class="item"><b id="cQuadros">—</b>quadros comparados</div>
       <div class="item"><span class="led" id="ledPico"><i></i>evento na placa (LED real)</span></div>
     </div>
-    <table>
+    <div class="rolagem"><table>
       <thead><tr><th>Fase</th><th>Início</th><th>Quadros</th><th>Simulador (média)</th><th>Placa (média)</th><th>Maior diferença</th><th>Latência média</th></tr></thead>
       <tbody id="fases"><tr><td colspan="7">Sem dados da placa.</td></tr></tbody>
-    </table>
+    </table></div>
+    </div>
   </section>
 
   <footer>
-    Latência e análises por segundo da coluna Leitura são do navegador; os números da placa estão no quadro Simulador × Placa. Os vídeos de exemplo e o treino
+    Latência e análises por segundo do quadro Leitura são do navegador; os números das placas são os medidos nelas. Os vídeos de exemplo e o treino
     usam dados sintéticos: a acurácia vale para o pipeline, não para o cenário real.
   </footer>
 </div>
@@ -773,6 +853,6 @@
   $("pontos").querySelectorAll("i").forEach(el => el.classList.remove("on"));
 })();
 </script>
-<script src="placas.js?v=2"></script>
+<script src="placas.js?v=3"></script>
 </body>
 </html>

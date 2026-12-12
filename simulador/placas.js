@@ -54,25 +54,18 @@
   }
 
   function cartao(nome, cor, foto) {
-    const caixa = criar("div");
-    caixa.style.cssText = `flex:1 1 170px;max-width:260px;border:2px solid ${cor};border-radius:8px;padding:10px`;
-    const topo = criar("div", "", nome);
-    topo.style.cssText = "font-weight:700;margin-bottom:6px";
-    caixa.appendChild(topo);
+    const caixa = criar("div", "cartao");
+    caixa.style.setProperty("--cor", cor);
+    caixa.appendChild(criar("div", "nome", nome));
     if (foto) {
       const img = criar("img");
       img.alt = "Foto da placa " + nome; img.src = foto;
-      img.style.cssText = "width:100%;height:96px;object-fit:cover;border-radius:4px;display:block";
       img.addEventListener("error", () => img.remove());
       caixa.appendChild(img);
     }
-    const valor = criar("div"), trilho = criar("div"), barra = criar("div"), led = criar("div"), info = criar("div", "status");
-    valor.style.cssText = "font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:6px";
-    trilho.style.cssText = "height:8px;background:var(--regua);border-radius:4px;overflow:hidden";
-    barra.style.cssText = `height:100%;width:0;background:${cor}`;
+    const valor = criar("div", "valor"), trilho = criar("div", "trilho"), barra = criar("div"),
+          led = criar("div", "led"), info = criar("div", "status");
     trilho.appendChild(barra);
-    led.style.cssText = "margin:8px 0 4px;font-weight:600";
-    info.style.cssText = "min-height:3em";
     caixa.append(valor, trilho, led, info);
     $("demoCartoes").appendChild(caixa);
     return { valor, barra, led, info };
@@ -161,8 +154,8 @@
       const el = cartoes[k], x = atual(s, t);
       el.valor.textContent = x ? pct(x.p) : "…";
       el.barra.style.width = x ? (x.p * 100) + "%" : "0";
-      el.led.textContent = x && x.evento ? "● LED aceso: pessoa" : "○ LED apagado";
-      el.led.style.color = x && x.evento ? "#1f9d57" : "inherit";
+      el.led.textContent = x && x.evento ? "LED aceso: pessoa" : "LED apagado";
+      el.led.classList.toggle("aceso", !!(x && x.evento));
       if (s.simulador) el.info.textContent = x ? `referência no PC, quadro de ${br(x.t, 2)} s` : "";
       else if (!x) el.info.textContent = "calculando o primeiro quadro";
       else {
@@ -198,8 +191,6 @@
     if (escolhidas.length !== 1 || !/^[A-Za-z0-9_-]+$/.test(escolhidas[0].placa)) return;
     const nome = escolhidas[0].placa;
     const f = criar("figure"), v = criar("video");
-    f.style.cssText = "margin:14px 0 0;max-width:420px";
-    v.style.cssText = "width:100%;max-height:420px;object-fit:contain;display:block";
     v.src = `../midia/${nome}.webm`; v.muted = v.loop = v.autoplay = v.playsInline = v.controls = true;
     v.addEventListener("error", () => f.remove());
     f.append(v, criar("figcaption", "status", "Filmagem da placa durante um teste (" +
@@ -241,6 +232,7 @@
       placas.forEach((p, i) => sel.add(new Option(nomePlaca(p), i)));
       sel.addEventListener("change", escolher);
       tabela();
+      if (placas.length > 1) { sel.value = "todas"; escolher(); }     // ja abre com a demonstracao
     })
     .catch(() => { $("placaAgora").textContent = "Índice de placas indisponível (abra com servidor.py)."; });
 
