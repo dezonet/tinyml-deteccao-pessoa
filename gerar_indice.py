@@ -22,7 +22,7 @@ def texto(v):
 def sessoes(pasta, placa):
     """Para cada video, todos os quadros gravados em ordem de instante: [t, p_sim, p_placa, ms].
     O video roda em laco, entao juntar as passagens cobre melhor as placas lentas."""
-    videos = {}
+    videos, completos = {}, {}
     for arquivo in sorted(glob.glob(os.path.join(pasta, "sessao_*.jsonl"))):
         for linha in open(arquivo, encoding="utf-8"):
             try:
@@ -32,8 +32,14 @@ def sessoes(pasta, placa):
                 q = [e["t"], e["p_sim"], e["p_placa"], e["lat_placa_ms"]]
                 if all(num(v) for v in q):
                     videos.setdefault(texto(e["fonte"]), []).append(q)
+                    if e.get("modo") == "completo":       # testar_tudo.py: todos os quadros
+                        por_arquivo = completos.setdefault(texto(e["fonte"]), {})
+                        por_arquivo.setdefault(arquivo, []).append(q)
             except (ValueError, KeyError, TypeError, AttributeError):
                 continue
+    # havendo gravacao completa, vale a mais recente (sem misturar com sessoes parciais)
+    for nome, por_arquivo in completos.items():
+        videos[nome] = por_arquivo[max(por_arquivo)]
     return {nome: sorted(q)[:3000] for nome, q in videos.items()}
 
 

@@ -12,6 +12,9 @@ Pedido: `AA 55 <comando> [dados]`
 | `R` | — | `{"ok":"reset"}` (zera contador e filtro de eventos) |
 | `F` | 9216 bytes (96×96, cinza 0–255, linha a linha) | `{"n":1,"p":0.123456,"lat_us":12345,"evento":0,"soma":1180000}` |
 
+Opcionais, só para demonstração em placas com tela (ESP32-C6; `demo.py`): `D` (abertura animada,
+liga as animações; `R` desliga) e `T` + 20 bytes (nome da cena).
+
 Regras:
 - Entrada do modelo: `byte / 255.0f`.
 - `p`: probabilidade de pessoa, 6 casas. `lat_us`: só a inferência, sem a transferência.

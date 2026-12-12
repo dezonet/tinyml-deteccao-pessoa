@@ -12,7 +12,7 @@ placa em "Dados das placas" para ver os resultados gravados nela, ou conecte a s
 |---|---|---|---|---|---|---|
 | Pico 2 H | RP2350, 150 MHz | 40 de 40 | 5e-7 | 65 ms | 200 KB | 45 KB |
 | Nucleo-L476RG | STM32L476RG, 80 MHz | 40 de 40 | 5e-7 | 369 ms | 82 KB | 32 KB |
-| ESP32-C6-LCD-1.47 | ESP32-C6, 160 MHz, sem FPU | 40 de 40 | 5e-7 | 1.034 ms | 98 KB | 208 KB |
+| ESP32-C6-LCD-1.47 | ESP32-C6, 160 MHz, sem FPU | 40 de 40 | 5e-7 | 1.034 ms | 98 KB | 211 KB |
 
 Isso mostra que a placa calcula o mesmo que o PC. Não mostra que o modelo acerta em cenas reais.
 O modelo que roda nas placas é **float**; a versão INT8 é gerada no treino, mas ainda não roda em placa.
@@ -44,6 +44,10 @@ serial e a instalação de pacotes quando ele pedir. Outros agentes que leem `AG
 mesmo guia. Para publicar os dados: rode `empacotar_dados.py`, abra um Pull Request com a pasta criada em
 `contribuicoes/` e, se baixou o registro pelo simulador online, coloque o `.jsonl` em `logs/` antes. O guia foi escrito para os três, mas até agora
 só o Claude Code foi usado de fato.
+
+Depois de gravar a placa, um comando roda todos os testes e análises e prepara os dados:
+`python testar_tudo.py --apelido ana --chip ESP32-C6 --flash 211 --ram 98` (use os valores da sua placa).
+Os resultados ficam em `contribuicoes/`, com `relatorio.md`, e aparecem no simulador online.
 
 Sem agente: Pico 2 / 2 H usa `pico2h/pessoa_pico2h.uf2` (segure BOOTSEL, plugue, copie o arquivo).
 Depois:

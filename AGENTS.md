@@ -41,23 +41,39 @@ Fale com o aluno em português.
 ## 3. Gravar
 Gravar apaga o firmware que está na placa. **Peça o OK do aluno antes**, dizendo placa e porta.
 
-## 4. Testar (antes do navegador)
-`pip install -r requirements.txt` e `python pico2h/teste/teste_placa.py [PORTA]`
-Critério fixo: 40/40 na mesma classe e diferença máxima de 1e-3 em relação ao C no PC.
-Se falhar, não afrouxe o critério: investigue (ordem dos pesos, `/255`, bytes perdidos).
+## 4. Rodar TODOS os testes e análises (obrigatório, até o fim)
+O trabalho só termina quando este comando acabar e o Pull Request estiver pronto. Não pare depois
+do teste de 40 casos.
+
+```
+pip install -r requirements.txt
+python testar_tudo.py --apelido <apelido> --chip <chip> --flash <KB> --ram <KB> [--porta COM8]
+```
+Flash e RAM são os **medidos** (saída do PlatformIO, `arm-none-eabi-size` ou `idf.py size`).
+Feche antes o navegador ou outro programa que use a porta.
+
+Ele faz: (1) paridade de 40 casos; (2) protocolo e casos extremos (quadro cortado, lixo na serial,
+imagem preta, branca e ruído, filtro de eventos); (3) todos os 360 quadros dos 4 vídeos; (4) análise
+por vídeo (concordância, latência, detecção, alarme falso, primeiro evento) e robustez do modelo;
+(5) `relatorio.md`, `analise.json`, logs e `.zip` em `contribuicoes/<apelido>-<placa>/`.
+Demora: minutos (cerca de 10 numa placa de 1 s por quadro). Em segundo plano, se o agente tiver
+limite de tempo por comando.
+
+Critério fixo: 40/40 na mesma classe e diferença máxima de 1e-3 em relação ao C no PC. Se algo
+falhar, não afrouxe o critério: investigue (ordem dos pesos, `/255`, bytes perdidos) e rode de novo.
 Com modelo INT8 a diferença será maior: registre como variante INT8, com a diferença medida.
 
-## 5. Simulador e registro
-`iniciar_simulador.bat` (ou `python servidor.py`) e abrir `http://localhost:8000/simulador/`
-no Chrome ou Edge. "Conectar placa" → escolher a porta → "Iniciar análise".
-Tudo é gravado em `logs/`. Só um programa usa a porta por vez (feche o teste Python antes).
+## 5. Conferir no simulador
+`iniciar_simulador.bat` (ou `python servidor.py`) e abrir `http://localhost:8000/simulador/`.
+Em "Dados das placas", escolha a sua placa: os quatro vídeos devem aparecer com 90 quadros cada.
+Para ver ao vivo: "Conectar placa" (Chrome ou Edge) → porta → "Iniciar análise".
 
 ## 6. Enviar os dados
-`python empacotar_dados.py <apelido> <placa> <chip> <float|int8> <flash_kb> <ram_kb>` junta logs e
-resultado em `contribuicoes/`. Flash e RAM vêm de `arm-none-eabi-size` ou `idf.py size` (medidos).
-Firmware novo: inclua `firmware/<placa>/` (só fontes, sem pasta de build) no mesmo Pull Request.
-- Mostre ao aluno o que vai ser enviado. O repositório é **público**.
-- Sem nome completo, matrícula, e-mail, imagens ou vídeos de pessoas.
+- Mostre ao aluno o `relatorio.md` e o que vai ser enviado. O repositório é **público**.
+- Inclua no Pull Request a pasta `contribuicoes/<apelido>-<placa>/` e, se o firmware for novo,
+  `firmware/<placa>/` (só fontes e o binário, sem pasta de build).
+- Sem nome completo, matrícula, e-mail, imagens ou vídeos de pessoas. Fotos da placa são opcionais
+  (`midia/<placa>.jpg`), sem GPS nos metadados.
 - Só abra o Pull Request (ou oriente o envio do .zip) depois do OK do aluno.
 
 ## Regras de honestidade

@@ -1,6 +1,6 @@
 /* Firmware da Waveshare ESP32-C6-LCD-1.47: classificador de pessoa com tela.
  * Protocolo em docs/PROTOCOLO.md pela USB Serial/JTAG. A tela mostra o quadro recebido,
- * a probabilidade, o tempo de calculo e o estado do evento.
+ * a probabilidade (numero, barra e historico), o tempo de calculo e o estado do evento.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -77,7 +77,7 @@ static void retangulo(int x, int y, int l, int a, uint16_t cor)
 }
 
 /* fonte 5x7, uma coluna por byte */
-static const char LETRAS[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ .-%:";
+static const char LETRAS[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ .-%:!";
 static const uint8_t FONTE[][5] = {
     {0x3E,0x51,0x49,0x45,0x3E},{0x00,0x42,0x7F,0x40,0x00},{0x42,0x61,0x51,0x49,0x46},{0x21,0x41,0x45,0x4B,0x31},
     {0x18,0x14,0x12,0x7F,0x10},{0x27,0x45,0x45,0x45,0x39},{0x3C,0x4A,0x49,0x49,0x30},{0x01,0x71,0x09,0x05,0x03},
@@ -89,7 +89,7 @@ static const uint8_t FONTE[][5] = {
     {0x46,0x49,0x49,0x49,0x31},{0x01,0x01,0x7F,0x01,0x01},{0x3F,0x40,0x40,0x40,0x3F},{0x1F,0x20,0x40,0x20,0x1F},
     {0x3F,0x40,0x38,0x40,0x3F},{0x63,0x14,0x08,0x14,0x63},{0x07,0x08,0x70,0x08,0x07},{0x61,0x51,0x49,0x45,0x43},
     {0x00,0x00,0x00,0x00,0x00},{0x00,0x60,0x60,0x00,0x00},{0x08,0x08,0x08,0x08,0x08},{0x23,0x13,0x08,0x64,0x62},
-    {0x00,0x36,0x36,0x00,0x00},
+    {0x00,0x36,0x36,0x00,0x00},{0x00,0x00,0x5F,0x00,0x00},
 };
 
 /* linha de texto centralizada; o fundo apaga o que estava antes */
@@ -123,14 +123,153 @@ static void imagem(void)
                 uint8_t v = quadro[((y0 + y) * 2 / 3) * MODELO_IMG + x * 2 / 3];
                 faixa[y * 144 + x] = __builtin_bswap16(RGB(v, v, v));
             }
-        mostrar(14, 28 + y0, 144, 16);
+        mostrar(14, 34 + y0, 144, 16);
     }
 }
 
 static void faixa_estado(const char *s, uint16_t cor)
 {
-    retangulo(0, 180, LARGURA, 36, cor);
-    texto(190, s, 2, BRANCO, cor);
+    retangulo(0, 184, LARGURA, 32, cor);
+    texto(192, s, 2, BRANCO, cor);
+}
+
+/* moldura da imagem na cor do estado */
+static void moldura(uint16_t cor)
+{
+    retangulo(11, 31, 150, 3, cor);
+    retangulo(11, 178, 150, 3, cor);
+    retangulo(11, 34, 3, 144, cor);
+    retangulo(158, 34, 3, 144, cor);
+}
+
+#define HIST 82                  /* leituras no grafico, 2 pontos cada */
+#define GRAF_A 30
+static float historico[HIST];
+static int n_hist;
+
+/* barra da probabilidade atual, com marca no limiar de 50% */
+static void barra(float p, uint16_t cor)
+{
+    int cheio = (int)(p * 164 + 0.5f);
+    retangulo(4, 247, 164, 7, RGB(40, 40, 40));
+    if (cheio > 0) retangulo(4, 247, cheio > 164 ? 164 : cheio, 7, cor);
+    retangulo(4 + 82, 245, 1, 11, AMARELO);
+}
+
+/* ultimas probabilidades; a linha amarela e o limiar */
+static void grafico(float p)
+{
+    if (n_hist == HIST) { memmove(historico, historico + 1, sizeof(float) * (HIST - 1)); n_hist--; }
+    historico[n_hist++] = p;
+    for (int y0 = 0; y0 < GRAF_A; y0 += 10) {
+        for (int y = 0; y < 10; y++)
+            for (int x = 0; x < 164; x++) {
+                int i = x / 2;
+                uint16_t cor = RGB(25, 25, 25);
+                if (i < n_hist && GRAF_A - (y0 + y) <= 1 + (int)(historico[i] * (GRAF_A - 1)))
+                    cor = historico[i] >= LIMIAR ? VERMELHO : VERDE;
+                if (y0 + y == GRAF_A / 2) cor = AMARELO;
+                faixa[y * 164 + x] = __builtin_bswap16(cor);
+            }
+        mostrar(4, 258 + y0, 164, 10);
+    }
+}
+
+/* tela de apresentacao, antes do primeiro quadro (e depois de um reset) */
+static void apresentar(void)
+{
+    n_hist = 0;
+    retangulo(0, 31, LARGURA, 278, PRETO);
+    moldura(CINZA);
+    texto(70, "MODELO CNN", 2, BRANCO, PRETO);
+    texto(94, "3585 PARAM", 2, BRANCO, PRETO);
+    texto(118, "ENTRADA 96X96", 2, BRANCO, PRETO);
+    texto(142, "TUDO NA PLACA", 2, VERDE, PRETO);
+    moldura(CINZA);
+    faixa_estado("AGUARDANDO", CINZA);
+}
+
+/* ---- modo demonstracao (comando 'D'): so animacoes; o calculo e a resposta nao mudam ---- */
+#define CIANO    RGB(0, 220, 255)
+#define ROXO     RGB(150, 60, 255)
+#define LARANJA  RGB(255, 120, 0)
+#define AZUL     RGB(0, 70, 200)
+#define VERDE_V  RGB(0, 255, 120)
+static const uint16_t ARCO[] = { VERMELHO, LARANJA, AMARELO, VERDE_V, CIANO, AZUL, ROXO };
+
+static void pausa(int ms) { vTaskDelay(pdMS_TO_TICKS(ms)); }
+
+static void carregando(const char *titulo, uint16_t cor)
+{
+    retangulo(0, 31, LARGURA, 278, PRETO);
+    texto(100, titulo, 2, cor, PRETO);
+    retangulo(12, 148, 148, 22, BRANCO);
+    retangulo(14, 150, 144, 18, PRETO);
+    char pct[8];
+    for (int i = 1; i <= 24; i++) {
+        retangulo(14 + (i - 1) * 6, 150, 5, 18, ARCO[(i - 1) * 7 / 24]);
+        snprintf(pct, sizeof pct, "%d%%", i * 100 / 24);
+        texto(186, pct, 3, BRANCO, PRETO);
+        pausa(20);
+    }
+}
+
+/* desenho ilustrativo das camadas (entrada, 8, 16, 16, saida) com um pulso passando */
+static void rede(void)
+{
+    static const int xs[5] = { 14, 50, 86, 122, 156 }, nos[5] = { 4, 6, 8, 8, 1 };
+    retangulo(0, 31, LARGURA, 278, PRETO);
+    texto(46, "REDE NEURAL", 2, CIANO, PRETO);
+    texto(68, "3585 PARAMETROS", 1, BRANCO, PRETO);
+    for (int volta = 0; volta < 2; volta++)
+        for (int aceso = 0; aceso < 5; aceso++) {
+            for (int c = 0; c < 5; c++)
+                for (int i = 0; i < nos[c]; i++) {
+                    int y = 164 - nos[c] * 10 + i * 20;
+                    retangulo(xs[c] - 6, y, 12, 12, c == aceso ? BRANCO : ARCO[(c + volta * 2) % 7]);
+                }
+            pausa(90);
+        }
+    texto(262, "TREINADO NO PC", 2, AMARELO, PRETO);
+    texto(286, "RODANDO NA PLACA", 1, VERDE_V, PRETO);
+    pausa(1500);
+}
+
+static void abertura(void)
+{
+    carregando("CARREGANDO", CIANO);
+    rede();
+    carregando("CHECANDO", AMARELO);
+    for (int i = 0; i < 6; i++) {
+        uint16_t c = i % 2 ? PRETO : VERDE;
+        retangulo(0, 31, LARGURA, 278, c);
+        texto(150, "PRONTO!", 3, i % 2 ? VERDE_V : BRANCO, c);
+        pausa(130);
+    }
+    retangulo(0, 31, LARGURA, 278, PRETO);
+}
+
+/* linha de varredura sobre a imagem recem-chegada */
+static void varredura(void)
+{
+    imagem();
+    for (int y = 34; y <= 170; y += 17) {
+        retangulo(14, y, 144, 3, CIANO);
+        retangulo(14, y + 3, 144, 2, BRANCO);
+        pausa(15);
+    }
+    imagem();
+}
+
+static void alerta(int detectado)
+{
+    for (int i = 0; i < 6; i++) {
+        uint16_t c = detectado ? (i % 2 ? AMARELO : VERMELHO) : (i % 2 ? CIANO : VERDE);
+        moldura(c);
+        retangulo(0, 184, LARGURA, 32, c);
+        texto(192, detectado ? "DETECTADO!" : "AREA LIVRE", 2, i % 2 ? PRETO : BRANCO, c);
+        pausa(110);
+    }
 }
 
 static void tela_iniciar(void)
@@ -155,9 +294,10 @@ static void tela_iniciar(void)
     comando(0x29, NULL, 0);
 
     retangulo(0, 0, LARGURA, ALTURA, PRETO);
-    texto(6, "PESSOA TINYML", 2, AMARELO, PRETO);
-    faixa_estado("AGUARDANDO", CINZA);
-    texto(304, "ESP32-C6 160 MHZ", 1, CINZA, PRETO);
+    texto(4, "PESSOA TINYML", 2, AMARELO, PRETO);
+    texto(22, "IA LOCAL SEM INTERNET", 1, BRANCO, PRETO);
+    apresentar();
+    texto(310, "ESP32-C6 RISC-V 160 MHZ", 1, CINZA, PRETO);
     gpio_set_level(PINO_LUZ, 1);
 }
 
@@ -189,7 +329,9 @@ void app_main(void)
 
     static char txt[160];
     int seguidas = 0, em_evento = 0;
-    uint32_t n = 0;
+    uint32_t n = 0, eventos = 0;
+    int mostrado = -1;          /* estado desenhado na faixa; -1 = tela de apresentacao */
+    int demo = 0;
 
     for (;;) {
         int cmd = esperar_comando();
@@ -200,9 +342,29 @@ void app_main(void)
             enviar(txt);
             continue;
         }
+        if (cmd == 'D') {          /* abertura animada e liga o modo demonstracao */
+            abertura();
+            demo = 1; seguidas = 0; em_evento = 0; n = 0; eventos = 0; n_hist = 0; mostrado = -1;
+            enviar("{\"ok\":\"demo\"}\n");
+            continue;
+        }
+        if (cmd == 'T') {          /* nome da cena: 20 bytes, so na demonstracao */
+            char nome[21] = { 0 };
+            int k = 0;
+            while (k < 20) { int r = ler((uint8_t *)nome + k, 20 - k); if (r <= 0) break; k += r; }
+            retangulo(0, 20, LARGURA, 11, ROXO);
+            texto(22, nome, 1, BRANCO, ROXO);
+            enviar("{\"ok\":\"cena\"}\n");
+            continue;
+        }
         if (cmd == 'R') {
-            seguidas = 0; em_evento = 0; n = 0;
+            demo = 0;
+            retangulo(0, 20, LARGURA, 11, PRETO);
+            texto(22, "IA LOCAL SEM INTERNET", 1, BRANCO, PRETO);
+            seguidas = 0; em_evento = 0; n = 0; eventos = 0;
             enviar("{\"ok\":\"reset\"}\n");
+            apresentar();
+            mostrado = -1;
             continue;
         }
         if (cmd != 'F') continue;
@@ -221,12 +383,18 @@ void app_main(void)
         uint32_t soma = 0;
         for (i = 0; i < PIX; i++) soma += quadro[i];
 
+        if (demo) {                /* antes do cronometro: nao entra em lat_us */
+            if (mostrado < 0) moldura(CIANO);
+            varredura();
+            faixa_estado("CHECANDO...", AZUL);
+        }
+
         int64_t t0 = esp_timer_get_time();
         float p = modelo_prob_u8(quadro);
         long lat_us = (long)(esp_timer_get_time() - t0);
 
         seguidas = (p >= LIMIAR) ? seguidas + 1 : 0;
-        if (!em_evento && seguidas >= CONFIRMA) em_evento = 1;
+        if (!em_evento && seguidas >= CONFIRMA) { em_evento = 1; eventos++; }
         else if (em_evento && seguidas == 0)    em_evento = 0;
 
         n++;
@@ -235,13 +403,21 @@ void app_main(void)
         enviar(txt);
 
         /* a tela e desenhada depois da resposta, fora do tempo medido */
+        if (mostrado < 0) retangulo(0, 34, LARGURA, 144, PRETO);
         imagem();
-        faixa_estado(em_evento ? "PESSOA" : "SEM PESSOA", em_evento ? VERMELHO : VERDE);
-        snprintf(txt, sizeof txt, "P %.2f%%", (double)p * 100.0);
-        texto(226, txt, 3, BRANCO, PRETO);
-        snprintf(txt, sizeof txt, "TEMPO %ld MS", lat_us / 1000);
-        texto(258, txt, 2, BRANCO, PRETO);
-        snprintf(txt, sizeof txt, "QUADRO %lu", (unsigned long)n);
-        texto(280, txt, 2, CINZA, PRETO);
+        if (demo && mostrado != em_evento && (em_evento || mostrado == 1)) alerta(em_evento);
+        if (demo || mostrado != em_evento) {
+            mostrado = em_evento;
+            moldura(em_evento ? VERMELHO : VERDE);
+            faixa_estado(em_evento ? "PESSOA" : "SEM PESSOA", em_evento ? VERMELHO : VERDE);
+        }
+        snprintf(txt, sizeof txt, "P %.1f%%", (double)p * 100.0);
+        texto(220, txt, 3, BRANCO, PRETO);
+        barra(p, p >= LIMIAR ? VERMELHO : VERDE);
+        grafico(p);
+        snprintf(txt, sizeof txt, "%ld MS  QUADRO %lu", lat_us / 1000, (unsigned long)n);
+        texto(290, txt, 1, BRANCO, PRETO);
+        snprintf(txt, sizeof txt, "PESSOAS DETECTADAS: %lu", (unsigned long)eventos);
+        texto(300, txt, 1, AMARELO, PRETO);
     }
 }
