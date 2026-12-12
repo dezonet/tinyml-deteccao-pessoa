@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detecção de pessoa · TinyML</title>
+<style>
+  /* Papel, tinta e um único sinal de alerta. Sem cartões, sem gradientes. */
+  :root {
+    --papel: #F2EFE7;
+    --superficie: #FBFAF6;
+    --tinta: #1C2433;
+    --tinta-2: #5B6577;
+    --regua: #D6D1C4;
+    --alerta: #D9432B;
+    --ok: #2F6B57;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--papel); color: var(--tinta); font-family: var(--sans); }
+  body { font-size: 15px; line-height: 1.5; min-height: 100vh; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 36px 32px 48px; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+           padding-bottom: 20px; border-bottom: 1px solid var(--regua); }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: 40px; line-height: 1.05; margin: 0;
+       letter-spacing: -0.01em; }
+  header p { margin: 10px 0 0; color: var(--tinta-2); max-width: 56ch; }
+
+  .estado { font-size: 14px; padding: 8px 14px; border: 1px solid var(--tinta); border-radius: 999px;
+            white-space: nowrap; transition: background .2s, color .2s, border-color .2s; }
+  .estado[data-s="evento"] { background: var(--alerta); border-color: var(--alerta); color: #fff; }
+  .estado[data-s="analisando"] { background: var(--tinta); color: var(--papel); }
+
+  main { display: grid; grid-template-columns: 1.55fr 1fr; gap: 40px; margin-top: 28px; }
+  @media (max-width: 920px) { main { grid-template-columns: 1fr; } }
+
+  h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; color: var(--tinta-2); }
+
+  /* ---- monitor ---- */
+  .fontes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip, .btn {
+    font: inherit; font-size: 14px; color: var(--tinta); background: transparent;
+    border: 1px solid var(--regua); border-radius: 6px; padding: 7px 12px; cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+  .btn.principal { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+  .btn:hover, .chip:hover { border-color: var(--tinta); }
+  .chip:focus-visible, .btn:focus-visible, .upload input:focus-visible + span {
+    outline: 2px solid var(--tinta); outline-offset: 2px;
+  }
+  .upload { position: relative; display: inline-block; }
+  .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+
+  .tela { position: relative; background: #0E1219; border-radius: 4px; overflow: hidden; }
+  .tela video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+  .tela .legenda {
+    position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: #E8E4D8;
+    font-variant-numeric: tabular-nums; background: rgba(14,18,25,.7); padding: 3px 8px; border-radius: 3px;
+  }
+
+  .linha-tempo { margin-top: 14px; }
+  .linha-tempo canvas { width: 100%; height: 44px; display: block; }
+  .linha-tempo .escala { display: flex; justify-content: space-between; font-size: 12px; color: var(--tinta-2);
+                         font-variant-numeric: tabular-nums; margin-top: 4px; }
+
+  .entrada { display: flex; gap: 16px; align-items: center; margin-top: 22px; }
+  .entrada canvas { width: 96px; height: 96px; image-rendering: pixelated; border: 1px solid var(--regua); }
+  .entrada p { margin: 0; color: var(--tinta-2); font-size: 14px; max-width: 46ch; }
+
+  /* ---- leitura ---- */
+  .leitura .numero { font-family: var(--serif); font-size: 76px; line-height: 1; font-variant-numeric: tabular-nums;
+                     letter-spacing: -0.02em; }
+  .leitura .numero small { font-size: 30px; color: var(--tinta-2); margin-left: 2px; }
+  .leitura .rotulo { font-size: 16px; margin-top: 8px; min-height: 1.5em; }
+
+  .escala-p { position: relative; height: 10px; background: var(--regua); margin-top: 22px; border-radius: 2px; }
+  .escala-p .preench { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--tinta);
+                       transition: width .15s linear, background .2s; }
+  .escala-p.alerta .preench { background: var(--alerta); }
+  .escala-p .limiar { position: absolute; top: -6px; bottom: -6px; left: 50%; width: 1px; background: var(--tinta); }
+  .escala-p-rotulos { display: flex; justify-content: space-between; font-size: 12px; color: var(--tinta-2);
+                      margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .escala-p-rotulos span:nth-child(2) { transform: translateX(-50%); }
+
+  .confirma { margin-top: 18px; font-size: 14px; color: var(--tinta-2); }
+  .confirma .pontos { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 8px; }
+  .confirma .pontos i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--tinta-2); }
+  .confirma .pontos i.on { background: var(--tinta); border-color: var(--tinta); }
+
+  .saida { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--regua); display: flex; gap: 22px; }
+  .saida .item { font-size: 14px; color: var(--tinta-2); }
+  .saida .item b { display: block; font-size: 20px; color: var(--tinta); font-weight: 400;
+                   font-variant-numeric: tabular-nums; font-family: var(--serif); }
+  .saida .led { display: inline-flex; align-items: center; gap: 8px; color: var(--tinta); }
+  .saida .led i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--tinta-2); }
+  .saida .led.aceso i { background: var(--alerta); border-color: var(--alerta); }
+
+  .registro { margin-top: 26px; }
+  .registro table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .registro th { text-align: left; font-weight: 400; color: var(--tinta-2); padding: 6px 0; border-bottom: 1px solid var(--regua); }
+  .registro td { padding: 8px 0; border-bottom: 1px solid var(--regua); }
+  .registro .vazio { color: var(--tinta-2); padding: 14px 0; }
+
+  .pico { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--regua); }
+  .pico .barra-pico { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .pico .status { font-size: 14px; color: var(--tinta-2); }
+  .pico .status.erro { color: var(--alerta); }
+  .pico canvas { width: 100%; height: 160px; display: block; margin-top: 14px; }
+  .pico .legendas { font-size: 13px; color: var(--tinta-2); display: flex; gap: 18px; margin-top: 6px; }
+  .pico .legendas i { display: inline-block; width: 18px; height: 2px; vertical-align: middle; margin-right: 6px; background: var(--tinta); }
+  .pico .legendas .do-pico i { background: var(--alerta); }
+  .pico .saida { flex-wrap: wrap; }
+  .pico table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; margin-top: 18px; }
+  .pico th { text-align: left; font-weight: 400; color: var(--tinta-2); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--regua); }
+  .pico td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--regua); }
+
+  .diario { margin-top: 22px; }
+  .diario .topo { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  .diario .status { font-size: 13px; color: var(--tinta-2); }
+  .diario .linhas { height: 230px; overflow-y: auto; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--regua);
+                    font: 12px/1.6 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  .diario .linhas div { white-space: pre-wrap; }
+  .diario .linhas .evento, .diario .linhas .erro { color: var(--alerta); }
+  .diario .linhas .pico, .diario .linhas .video { font-weight: 700; }
+
+  footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--regua); color: var(--tinta-2);
+           font-size: 13px; max-width: 88ch; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Detecção de pessoa</h1>
+      <p>Simulação do firmware embarcado (referência: Pico 2 H). O mesmo classificador roda aqui no navegador, sobre vídeo real ou de exemplo.</p>
+    </div>
+    <div class="estado" id="estado" data-s="parado">Parado</div>
+  </header>
+
+  <main>
+    <section aria-labelledby="h-monitor">
+      <h2 id="h-monitor">Monitor</h2>
+      <div class="fontes" id="fontes" role="group" aria-label="Fonte de vídeo"></div>
+      <div class="fontes">
+        <label class="upload btn">Enviar vídeo…<input type="file" id="arquivo" accept="video/*" aria-label="Enviar vídeo"></label>
+        <button class="btn principal" id="play">Iniciar análise</button>
+        <button class="btn" id="pausa">Pausar</button>
+      </div>
+
+      <div class="tela">
+        <video id="video" muted loop playsinline></video>
+        <div class="legenda" id="tempo">0,00 s</div>
+      </div>
+
+      <div class="linha-tempo" aria-label="Linha do tempo de eventos">
+        <canvas id="linha"></canvas>
+        <div class="escala"><span>0 s</span><span id="duracao">—</span></div>
+      </div>
+
+      <div class="entrada">
+        <canvas id="mcu" width="96" height="96" aria-label="Entrada do modelo"></canvas>
+        <p>Entrada do modelo: 96 × 96 em tons de cinza. É o que o firmware receberia da câmera ou dos frames injetados pela USB.</p>
+      </div>
+
+      <div class="diario">
+        <div class="topo">
+          <h2>Registro da sessão</h2>
+          <button class="btn" id="baixarLog" type="button">Baixar registro</button>
+        </div>
+        <div class="linhas" id="diario" role="log" aria-live="off"></div>
+        <div class="status" id="diarioStatus">Cada linha leva o instante do vídeo.</div>
+      </div>
+    </section>
+
+    <section class="leitura" aria-labelledby="h-leitura">
+      <h2 id="h-leitura">Leitura</h2>
+      <div class="numero" id="kProb">—<small>%</small></div>
+      <div class="rotulo" id="rotulo">Aguardando análise</div>
+
+      <div class="escala-p" id="escala">
+        <div class="preench" id="barra"></div>
+        <div class="limiar" aria-hidden="true"></div>
+      </div>
+      <div class="escala-p-rotulos"><span>0</span><span>limiar 50</span><span>100</span></div>
+
+      <div class="confirma">Confirmação do evento
+        <span class="pontos" id="pontos"><i></i><i></i><i></i></span>
+      </div>
+
+      <div class="saida">
+        <div class="item"><span class="led" id="led"><i></i>LED da placa</span></div>
+        <div class="item"><b id="kLat">—</b>latência no navegador</div>
+        <div class="item"><b id="kFps">—</b>análises por segundo</div>
+      </div>
+
+      <div class="registro">
+        <h2>Eventos</h2>
+        <table>
+          <thead><tr><th>Início</th><th>Duração</th><th>Confiança</th></tr></thead>
+          <tbody id="tabela"><tr><td colspan="3" class="vazio">Nenhum evento ainda.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <section class="pico" aria-labelledby="h-pico">
+    <h2 id="h-pico">Simulador × Placa</h2>
+    <div class="barra-pico">
+      <button class="btn principal" id="conectar" type="button">Conectar placa</button>
+      <button class="btn" id="exportar" type="button" disabled>Exportar CSV</button>
+      <span class="status" id="picoStatus" role="status">Placa não conectada. Os dados abaixo só aparecem com ela ligada.</span>
+    </div>
+    <canvas id="comparacao" aria-label="Probabilidade no simulador e na placa ao longo do vídeo"></canvas>
+    <div class="legendas"><span><i></i>simulador</span><span class="do-pico"><i></i>placa</span><span>linha fina: limiar 50%</span></div>
+    <div class="saida">
+      <div class="item"><b id="cProb">—</b>probabilidade na placa</div>
+      <div class="item"><b id="cLat">—</b>latência na placa</div>
+      <div class="item"><b id="cDif">—</b>maior diferença</div>
+      <div class="item"><b id="cClasse">—</b>mesma classe</div>
+      <div class="item"><b id="cQuadros">—</b>quadros comparados</div>
+      <div class="item"><span class="led" id="ledPico"><i></i>evento na placa (LED real)</span></div>
+    </div>
+    <table>
+      <thead><tr><th>Fase</th><th>Início</th><th>Quadros</th><th>Simulador (média)</th><th>Placa (média)</th><th>Maior diferença</th><th>Latência média</th></tr></thead>
+      <tbody id="fases"><tr><td colspan="7">Sem dados da placa.</td></tr></tbody>
+    </table>
+  </section>
+
+  <footer>
+    Latência e análises por segundo da coluna Leitura são do navegador; os números da placa estão no quadro Simulador × Placa. Os vídeos de exemplo e o treino
+    usam dados sintéticos: a acurácia vale para o pipeline, não para o cenário real.
+  </footer>
+</div>
+
+<script>
+(() => {
+  const N = 96;                      // entrada do modelo
+  const LIMIAR = 0.5;
+  const CONFIRMA = 3;                // leituras seguidas para evento
+  const AMOSTRAS = [
+    { arquivo: "corredor_vazio.webm", nome: "Corredor vazio" },
+    { arquivo: "pessoa_atravessa.webm", nome: "Pessoa atravessa" },
+    { arquivo: "pessoa_para.webm", nome: "Pessoa para" },
+    { arquivo: "pessoa_entra_e_sai.webm", nome: "Entra e sai" },
+    { arquivo: "reais/mixkit_trabalhador_estacao_energia.webm", nome: "Real: estação de energia" },
+    { arquivo: "reais/saivt_entrada_corredor.webm", nome: "Real: pátio externo (SAIVT)" },
+    { arquivo: "reais/piropo_sala_test1.webm", nome: "Real: sala 1 (PIROPO)" },
+    { arquivo: "reais/piropo_sala_test2.webm", nome: "Real: sala 2 (PIROPO)" },
+    { arquivo: "reais/piropo_sala_test3.webm", nome: "Real: sala 3 (PIROPO)" },
+  ];
+
+  const $ = id => document.getElementById(id);
+  const video = $("video");
+  const mcu = $("mcu"), ctx = mcu.getContext("2d", { willReadFrequently: true });
+  const linha = $("linha"), lctx = linha.getContext("2d");
+  let PESOS = null, rodando = false, seguidas = 0, emEvento = false, ultimo = 0;
+  let ultimoT = 0, eventos = [], contAnalises = 0, tFps = performance.now();
+
+  // ---- fontes
+  const fontes = $("fontes");
+  AMOSTRAS.forEach((a, i) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = a.nome;
+    b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    b.addEventListener("click", () => selecionar(b, "../videos/" + a.arquivo));
+    fontes.appendChild(b);
+    // nem todo vídeo vai junto no repositório: esconde os que não existem aqui
+    fetch("../videos/" + a.arquivo, { method: "HEAD" }).then(r => { if (!r.ok) b.hidden = true; });
+  });
+  function selecionar(botao, url) {
+    fontes.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === botao ? "true" : "false"));
+    trocarVideo(url);
+  }
+  $("arquivo").addEventListener("change", e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    fontes.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", "false"));
+    trocarVideo(URL.createObjectURL(f));
+  });
+  function trocarVideo(url) {
+    pararAnalise();
+    eventos = []; emEvento = false; seguidas = 0;
+    video.src = url;
+    fonteAtual = url.startsWith("blob:") ? "arquivo enviado" : url.split("/").pop();
+    novaPassagem();
+    renderTabela(); desenharLinha();
+    registrar("video", "fonte: " + fonteAtual);
+  }
+  video.src = "../videos/" + AMOSTRAS[0].arquivo;
+  video.addEventListener("loadedmetadata", () => {
+    $("duracao").textContent = video.duration.toFixed(1).replace(".", ",") + " s";
+    desenharLinha();
+  });
+  window.addEventListener("resize", desenharLinha);
+
+  // ---- carregar pesos exportados pelo treino
+  fetch("../modelo/saida/pesos.json")
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(j => { PESOS = j; rotulo("Modelo carregado. Inicie a análise."); })
+    .catch(e => rotulo("Erro ao carregar o modelo: " + e.message + ". Rode o servidor na raiz do projeto."));
+
+  // ---- inferência (mesma arquitetura do treino: 3 convs stride 2 + GAP + dense sigmoid)
+  function conv(x, H, W, C, cam) {
+    const k = cam.kernel, s = cam.stride, F = cam.filtros;
+    const oh = Math.ceil(H / s), ow = Math.ceil(W / s);
+    const padT = Math.max((oh - 1) * s + k - H, 0), padL = Math.max((ow - 1) * s + k - W, 0);
+    const pt = Math.floor(padT / 2), pl = Math.floor(padL / 2);
+    const y = new Float32Array(oh * ow * F), w = cam.w, b = cam.b;
+    for (let oy = 0; oy < oh; oy++) for (let ox = 0; ox < ow; ox++) for (let f = 0; f < F; f++) {
+      let acc = b[f];
+      for (let ky = 0; ky < k; ky++) {
+        const iy = oy * s + ky - pt; if (iy < 0 || iy >= H) continue;
+        for (let kx = 0; kx < k; kx++) {
+          const ix = ox * s + kx - pl; if (ix < 0 || ix >= W) continue;
+          const xb = (iy * W + ix) * C, wb = (ky * k + kx) * C;
+          for (let ci = 0; ci < C; ci++) acc += x[xb + ci] * w[(wb + ci) * F + f];
+        }
+      }
+      y[(oy * ow + ox) * F + f] = acc > 0 ? acc : 0;   // ReLU
+    }
+    return { y, H: oh, W: ow, C: F };
+  }
+
+  function inferir(x) {
+    let cur = { y: x, H: N, W: N, C: 1 };
+    for (const cam of PESOS.camadas) {
+      if (cam.tipo === "conv") { cur = conv(cur.y, cur.H, cur.W, cur.C, cam); continue; }
+      // global average pooling + dense(1) + sigmoid
+      const n = cur.H * cur.W, v = new Float32Array(cur.C);
+      for (let i = 0; i < n; i++) for (let c = 0; c < cur.C; c++) v[c] += cur.y[i * cur.C + c];
+      let z = cam.b[0];
+      for (let c = 0; c < cur.C; c++) z += (v[c] / n) * cam.w[c];
+      return 1 / (1 + Math.exp(-z));
+    }
+    return 0;
+  }
+
+  // ---- loop de análise (~10 leituras/s, como um firmware com taxa fixa)
+  // setTimeout (e nao requestAnimationFrame) para continuar rodando em abas ocultas
+  function quadro(ts) {
+    if (!rodando) return;
+    setTimeout(() => quadro(performance.now()), 20);
+    if (ts - ultimo < 100) return;
+    ultimo = ts;
+    if (!PESOS || video.readyState < 2) return;
+
+    ctx.drawImage(video, 0, 0, N, N);
+    const d = ctx.getImageData(0, 0, N, N).data;
+    const x = new Float32Array(N * N);
+    const bytes = new Uint8Array(N * N);       // os mesmos bytes vão para o Pico
+    for (let i = 0; i < N * N; i++) {
+      bytes[i] = Math.round(0.299 * d[4*i] + 0.587 * d[4*i+1] + 0.114 * d[4*i+2]);
+      x[i] = bytes[i] / 255;
+    }
+
+    const t0 = performance.now();
+    const p = inferir(x);
+    const lat = performance.now() - t0;
+    atualizar(p, lat);
+    compararComPico(bytes, p, lat);
+  }
+  // ---- fim do motor de inferência (teste_paridade.js depende deste marcador)
+
+  function atualizar(p, lat) {
+    const t = video.currentTime;
+    if (t < ultimoT - 0.5) {                    // o vídeo voltou ao início (loop): nova passagem
+      if (emEvento) fecharEvento(ultimoT);
+      eventos = []; renderTabela();
+      novaPassagem();
+      registrar("video", "vídeo voltou ao início");
+    }
+    ultimoT = t;
+
+    seguidas = p >= LIMIAR ? seguidas + 1 : 0;
+    if (!emEvento && seguidas >= CONFIRMA) {
+      emEvento = true;
+      eventos.push({ ini: t, fim: null, conf: p });
+      registrar("evento", `simulador: pessoa presente (p=${pctTexto(p)})`, { origem: "simulador", evento: 1, p_sim: p });
+      renderTabela();
+    } else if (emEvento && seguidas === 0) {
+      fecharEvento(t);
+    } else if (emEvento) {
+      const ev = eventos[eventos.length - 1];
+      ev.conf = Math.max(ev.conf, p);
+    }
+
+    const pct = Math.round(p * 100);
+    $("kProb").firstChild.nodeValue = pct;
+    $("barra").style.width = pct + "%";
+    $("escala").classList.toggle("alerta", emEvento);
+    $("kLat").textContent = lat.toFixed(1).replace(".", ",") + " ms";
+    $("tempo").textContent = t.toFixed(2).replace(".", ",") + " s";
+
+    const estado = $("estado");
+    estado.dataset.s = emEvento ? "evento" : "analisando";
+    estado.textContent = emEvento ? "Pessoa presente" : "Sem pessoa";
+    rotulo(emEvento ? "Evento em andamento." : "Nenhuma pessoa acima do limiar.");
+    $("led").classList.toggle("aceso", emEvento);
+    $("pontos").querySelectorAll("i").forEach((el, i) => el.classList.toggle("on", i < Math.min(seguidas, CONFIRMA)));
+
+    if (emEvento) renderTabela();   // mantém a duração do evento aberto atualizada
+
+    contAnalises++;
+    const agora = performance.now();
+    if (agora - tFps >= 1000) {
+      $("kFps").textContent = contAnalises.toFixed(0);
+      contAnalises = 0; tFps = agora;
+    }
+    desenharLinha();
+  }
+
+  function fecharEvento(t) {
+    const ev = eventos[eventos.length - 1];
+    if (ev && ev.fim === null) {
+      ev.fim = t;
+      registrar("evento", `simulador: fim do evento (${(t - ev.ini).toFixed(2)} s)`, { origem: "simulador", evento: 0 });
+    }
+    emEvento = false;
+    renderTabela();
+  }
+
+  function renderTabela() {
+    const tbody = $("tabela");
+    if (!eventos.length) {
+      tbody.innerHTML = '<tr><td colspan="3" class="vazio">Nenhum evento ainda.</td></tr>';
+      return;
+    }
+    const fmt = v => v.toFixed(2).replace(".", ",") + " s";
+    tbody.innerHTML = eventos.map(ev => {
+      const fim = ev.fim === null ? ultimoT : ev.fim;
+      return `<tr><td>${fmt(ev.ini)}</td><td>${(fim - ev.ini).toFixed(2).replace(".", ",")} s</td>` +
+             `<td>${Math.round(ev.conf * 100)}%</td></tr>`;
+    }).join("");
+  }
+
+  // Linha do tempo: intervalos de evento em vermelho e a posição atual.
+  function desenharLinha() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = linha.clientWidth, h = linha.clientHeight;
+    if (!w) return;
+    linha.width = w * dpr; linha.height = h * dpr;
+    lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lctx.clearRect(0, 0, w, h);
+    const dur = video.duration || 1;
+    const x = t => (t / dur) * w;
+
+    lctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--regua");
+    lctx.fillRect(0, h / 2 - 1, w, 2);
+
+    lctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--alerta");
+    eventos.forEach(ev => {
+      const fim = ev.fim === null ? ultimoT : ev.fim;
+      lctx.fillRect(x(ev.ini), 6, Math.max(2, x(fim) - x(ev.ini)), h - 12);
+    });
+
+    lctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--tinta");
+    lctx.fillRect(Math.min(x(video.currentTime || 0), w - 1), 0, 2, h);
+  }
+
+  function rotulo(texto) { $("rotulo").textContent = texto; }
+
+  function iniciarAnalise() {
+    if (rodando) return;
+    rodando = true;
+    video.play().catch(() => {});
+    rotulo("Análise em andamento.");
+    registrar("video", "análise iniciada: " + fonteAtual);
+    quadro(performance.now());
+  }
+  function pararAnalise() {
+    rodando = false;
+    video.pause();
+  }
+  $("play").addEventListener("click", iniciarAnalise);
+  $("pausa").addEventListener("click", () => { pararAnalise(); rotulo("Análise pausada."); registrar("video", "análise pausada"); });
+  video.addEventListener("timeupdate", desenharLinha);
+  // ---- comparação com o Pico (Web Serial; protocolo em pico2h/main.c)
+  const pico = { porta: null, leitor: null, fila: Promise.resolve(), espera: null, ocupado: false,
+                 pulados: 0, passagem: 1, registros: [], atual: [] };
+  let fonteAtual = AMOSTRAS[0].arquivo;
+
+  function statusPico(texto, erro) {
+    if (!texto.startsWith("Comparando") && texto !== $("picoStatus").textContent)
+      registrar(erro ? "erro" : "pico", texto);
+    $("picoStatus").textContent = texto;
+    $("picoStatus").classList.toggle("erro", !!erro);
+  }
+
+  async function lerLinhas(leitor) {
+    const dec = new TextDecoder();
+    let resto = "";
+    try {
+      for (;;) {
+        const { value, done } = await leitor.read();
+        if (done) break;
+        resto += dec.decode(value, { stream: true });
+        let i;
+        while ((i = resto.indexOf("\n")) >= 0) {
+          const l = resto.slice(0, i).trim();
+          resto = resto.slice(i + 1);
+          if (!l || !pico.espera) continue;
+          const entregar = pico.espera;
+          pico.espera = null;
+          try { entregar(JSON.parse(l)); } catch { entregar(null); }
+        }
+      }
+    } catch { /* porta removida */ }
+    if (pico.leitor === leitor) desconectar("Conexão com a placa perdida.", true);
+  }
+
+  // um pedido por vez: cada comando espera a linha JSON de resposta
+  function pedir(cmd, dados) {
+    const vez = pico.fila.then(async () => {
+      if (!pico.porta) return null;
+      const msg = new Uint8Array(3 + (dados ? dados.length : 0));
+      msg.set([0xAA, 0x55, cmd.charCodeAt(0)]);
+      if (dados) msg.set(dados, 3);
+      const resposta = new Promise(ok => {
+        const limite = setTimeout(() => { pico.espera = null; ok(null); }, 8000);
+        pico.espera = v => { clearTimeout(limite); ok(v); };
+      });
+      const escritor = pico.porta.writable.getWriter();
+      try { await escritor.write(msg); } finally { escritor.releaseLock(); }
+      return resposta;
+    }).catch(() => null);
+    pico.fila = vez;
+    return vez;
+  }
+
+  async function conectar() {
+    if (pico.porta) { desconectar("Placa desconectada."); return; }
+    if (!("serial" in navigator)) {
+      statusPico("Este navegador não acessa USB serial. Abra esta página no Chrome ou no Edge.", true);
+      return;
+    }
+    try {
+      const porta = await navigator.serial.requestPort();
+      await porta.open({ baudRate: 115200 });
+      await porta.setSignals({ dataTerminalReady: true, requestToSend: true });
+      pico.porta = porta;
+      pico.leitor = porta.readable.getReader();
+      lerLinhas(pico.leitor);
+      let id = null;                       // placas ESP32 podem reiniciar ao abrir a porta
+      for (let k = 0; k < 4 && !(id && id.id); k++) id = await pedir("I");
+      if (!id || id.id !== "pessoa_cnn") {
+        desconectar("A porta abriu, mas o firmware não respondeu. Confira se o firmware foi gravado.", true);
+        return;
+      }
+      await pedir("R");
+      pico.placa = id.placa || "desconhecida";
+      $("conectar").textContent = "Desconectar placa";
+      statusPico(`Placa conectada: ${pico.placa} (${Math.round(id.clk_hz / 1e6)} MHz). Inicie a análise para comparar.`);
+      novaPassagem();
+    } catch (e) {
+      desconectar(e.name === "NotFoundError" ? "Nenhuma porta escolhida." : "Não foi possível abrir a porta: " + e.message, true);
+    }
+  }
+
+  async function desconectar(motivo, erro) {
+    const { porta, leitor } = pico;
+    pico.porta = null; pico.leitor = null; pico.ocupado = false;
+    $("conectar").textContent = "Conectar placa";
+    $("ledPico").classList.remove("aceso");
+    statusPico(motivo, erro);
+    try { if (leitor) { await leitor.cancel(); leitor.releaseLock(); } } catch {}
+    try { if (porta) await porta.close(); } catch {}
+  }
+
+  function novaPassagem() {
+    if (pico.atual.length) pico.passagem++;
+    pico.atual = []; pico.pulados = 0;
+    if (pico.porta) pedir("R");
+    pico.evento = 0;
+    desenharComparacao(); renderFases();
+    $("ledPico").classList.remove("aceso");
+  }
+
+  async function compararComPico(bytes, pSim, latSim) {
+    const t = +video.currentTime.toFixed(3), fase = emEvento ? "Pessoa presente" : "Sem pessoa";
+    const doSim = { t, fase, p_sim: p6(pSim), lat_sim_ms: +latSim.toFixed(3), evento_sim: emEvento ? 1 : 0 };
+    const textoSim = `sim ${pctTexto(pSim)} ${latSim.toFixed(1).replace(".", ",")} ms`;
+    if (!pico.porta) { registrar("quadro", textoSim, doSim); return; }
+    if (pico.ocupado) { pico.pulados++; registrar("quadro", textoSim + " | placa ocupada, não enviado", doSim); return; }
+    pico.ocupado = true;
+    const passagem = pico.passagem;
+    const r = await pedir("F", bytes);
+    pico.ocupado = false;
+    if (passagem !== pico.passagem || !pico.porta) { registrar("quadro", textoSim + " | resposta da placa descartada", doSim); return; }
+    if (!r || r.p === undefined) { statusPico("A placa não respondeu a um quadro.", true); return; }
+    let soma = 0;
+    for (const b of bytes) soma += b;
+    if (r.soma !== soma) { statusPico("Um quadro chegou corrompido à placa e foi descartado.", true); return; }
+    const reg = { fonte: fonteAtual, passagem, t, fase, pSim, pPico: r.p, latSim, latPico: r.lat_us / 1000,
+                  evPico: r.evento };
+    pico.atual.push(reg);
+    registrar("quadro", `${textoSim} | placa ${pctTexto(r.p)} ${reg.latPico.toFixed(1).replace(".", ",")} ms | dif ${dif(reg).toExponential(1)}`,
+      { ...doSim, placa: pico.placa, p_placa: r.p, lat_placa_ms: reg.latPico, evento_placa: r.evento, passagem });
+    if (r.evento !== pico.evento) {
+      pico.evento = r.evento;
+      registrar("evento", r.evento ? "placa: pessoa presente (LED aceso)" : "placa: fim do evento (LED apagado)",
+        { t, origem: "placa", evento: r.evento });
+    }
+    if (pico.registros.length < 100000) pico.registros.push(reg);
+    statusPico(`Comparando.${pico.pulados ? " Quadros não enviados por a placa estar ocupada: " + pico.pulados + "." : ""}`);
+    $("exportar").disabled = false;
+    $("ledPico").classList.toggle("aceso", !!r.evento);
+    $("cProb").textContent = (r.p * 100).toFixed(2).replace(".", ",") + "%";
+    $("cLat").textContent = reg.latPico.toFixed(1).replace(".", ",") + " ms";
+    desenharComparacao(); renderFases();
+  }
+
+  const dif = r => Math.abs(r.pSim - r.pPico);
+  const media = (lista, f) => lista.reduce((s, r) => s + f(r), 0) / lista.length;
+
+  function renderFases() {
+    const regs = pico.atual;
+    if (!regs.length) {
+      $("fases").innerHTML = '<tr><td colspan="7">Sem dados da placa.</td></tr>';
+      ["cProb", "cLat", "cDif", "cClasse", "cQuadros"].forEach(i => $(i).textContent = "—");
+      return;
+    }
+    const iguais = regs.filter(r => (r.pSim >= LIMIAR) === (r.pPico >= LIMIAR)).length;
+    $("cDif").textContent = Math.max(...regs.map(dif)).toExponential(1).replace(".", ",");
+    $("cClasse").textContent = iguais + " de " + regs.length;
+    $("cQuadros").textContent = regs.length;
+    const fases = [];
+    regs.forEach(r => {
+      if (!fases.length || fases[fases.length - 1][0].fase !== r.fase) fases.push([]);
+      fases[fases.length - 1].push(r);
+    });
+    const n = (v, c) => v.toFixed(c).replace(".", ",");
+    $("fases").innerHTML = fases.slice(-8).map(f =>
+      `<tr><td>${f[0].fase}</td><td>${n(f[0].t, 2)} s</td><td>${f.length}</td>` +
+      `<td>${n(media(f, r => r.pSim) * 100, 2)}%</td><td>${n(media(f, r => r.pPico) * 100, 2)}%</td>` +
+      `<td>${Math.max(...f.map(dif)).toExponential(1).replace(".", ",")}</td>` +
+      `<td>${n(media(f, r => r.latPico), 1)} ms</td></tr>`).join("");
+  }
+
+  function desenharComparacao() {
+    const c = $("comparacao"), dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (!w) return;
+    c.width = w * dpr; c.height = h * dpr;
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cor = v => getComputedStyle(document.documentElement).getPropertyValue(v);
+    g.fillStyle = cor("--regua");
+    [0, 0.5, 1].forEach(v => g.fillRect(0, Math.round(2 + (1 - v) * (h - 4)), w, 1));
+    const dur = video.duration || 1;
+    [["pSim", "--tinta", 4], ["pPico", "--alerta", 1.5]].forEach(([campo, tom, larg]) => {
+      g.strokeStyle = cor(tom); g.lineWidth = larg; g.globalAlpha = larg > 2 ? 0.45 : 1;
+      g.beginPath();
+      pico.atual.forEach((r, i) => {
+        const x = (r.t / dur) * w, y = 2 + (1 - r[campo]) * (h - 4);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      });
+      g.stroke();
+    });
+    g.globalAlpha = 1;
+  }
+
+  function exportarCSV() {
+    const linhas = ["placa,fonte,passagem,tempo_s,fase,p_simulador,p_placa,diferenca,latencia_navegador_ms,latencia_placa_ms,evento_placa"]
+      .concat(pico.registros.map(r => [pico.placa, r.fonte, r.passagem, r.t.toFixed(3), r.fase, r.pSim.toFixed(6),
+        r.pPico.toFixed(6), dif(r).toExponential(3), r.latSim.toFixed(3), r.latPico.toFixed(3), r.evPico].join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([linhas.join("\n")], { type: "text/csv" }));
+    a.download = "simulador_vs_placa.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  $("conectar").addEventListener("click", conectar);
+  $("exportar").addEventListener("click", exportarCSV);
+  window.addEventListener("resize", desenharComparacao);
+  desenharComparacao();
+
+  // ---- registro da sessão: na tela, em sincronia com o vídeo, e em logs/ (servidor.py)
+  const sessao = new Date().toISOString().replace(/[:.]/g, "-");
+  const diario = { todos: [], pendentes: [], enviando: false };
+  function pctTexto(p) { return (p * 100).toFixed(2).replace(".", ",") + "%"; }
+  function p6(p) { return +p.toFixed(6); }
+
+  function registrar(tipo, texto, dados) {
+    const e = { hora: new Date().toISOString(), tipo, fonte: fonteAtual,
+                t: +(video.currentTime || 0).toFixed(3), texto, ...dados };
+    if (diario.todos.length < 200000) diario.todos.push(e);
+    diario.pendentes.push(e);
+    const caixa = $("diario"), noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 30;
+    const linha = document.createElement("div");
+    linha.className = tipo;
+    linha.textContent = `${e.t.toFixed(2).replace(".", ",").padStart(7)} s  ${texto}`;
+    caixa.appendChild(linha);
+    while (caixa.childElementCount > 400) caixa.firstChild.remove();
+    if (noFim) caixa.scrollTop = caixa.scrollHeight;
+  }
+
+  const linhasJson = lista => lista.map(e => JSON.stringify(e)).join("\n") + "\n";
+
+  async function gravarLog() {
+    if (diario.enviando || !diario.pendentes.length) return;
+    diario.enviando = true;
+    const lote = diario.pendentes.splice(0, 2000);
+    try {
+      const r = await fetch("/log?s=" + sessao,
+        { method: "POST", headers: { "Content-Type": "application/x-ndjson" }, body: linhasJson(lote) });
+      if (!r.ok) throw new Error(r.status);
+      $("diarioStatus").textContent = `${diario.todos.length} registros, gravados em logs/sessao_${sessao}.jsonl`;
+    } catch {
+      diario.pendentes.unshift(...lote);
+      $("diarioStatus").textContent = "Sem gravação automática (use iniciar_simulador.bat). Baixe o registro antes de fechar.";
+    }
+    diario.enviando = false;
+  }
+  setInterval(gravarLog, 1000);
+
+  $("baixarLog").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([linhasJson(diario.todos)], { type: "application/x-ndjson" }));
+    a.download = `sessao_${sessao}.jsonl`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  registrar("video", "sessão iniciada: " + fonteAtual);
+
+  // escala 0–100 e confirmação iniciais
+  $("pontos").querySelectorAll("i").forEach(el => el.classList.remove("on"));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+__pycache__/
+logs/
+*.exe
+*.pdb
+casos.bin
+resultado_*.csv
+videos/reais/
+modelo/saida_real/
+modelo/saida_sintetico/
+contribuicoes/*.zip
+PIROPO/
