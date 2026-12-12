@@ -88,6 +88,7 @@ python teste/teste_pico2h.py
 ## Créditos
 - Osvaldo Janeri Filho ([@ojaneri](https://github.com/ojaneri))
 - Norton Tessaroli Dezonet ([@dezonet](https://github.com/dezonet))
+- Vinicius Antunes ([@Viniantus](https://github.com/Viniantus))
 
 ## Licença
 Código sob licença MIT (ver `LICENSE`). A base PIROPO e as ferramentas de terceiros têm licenças próprias.
