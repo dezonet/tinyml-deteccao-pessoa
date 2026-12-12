@@ -1,0 +1,147 @@
+{
+  "identificacao": {
+    "id": "pessoa_cnn",
+    "placa": "pico2",
+    "proto": 1,
+    "img": 96,
+    "clk_hz": 150000000
+  },
+  "passou": true,
+  "log": "sessao_2026-12-12T18-52-34-000Z.jsonl",
+  "protocolo": [
+    {
+      "teste": "quadro incompleto e avisado",
+      "ok": true,
+      "detalhe": "{\"erro\": \"frame incompleto\", \"recebidos\": 100}"
+    },
+    {
+      "teste": "volta a responder depois do erro",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "teste": "ignora lixo antes do cabecalho",
+      "ok": true,
+      "detalhe": ""
+    },
+    {
+      "teste": "imagem preta: igual ao PC",
+      "ok": true,
+      "detalhe": "placa 1.000000 PC 1.000000"
+    },
+    {
+      "teste": "imagem branca: igual ao PC",
+      "ok": true,
+      "detalhe": "placa 0.001520 PC 0.001520"
+    },
+    {
+      "teste": "ruido puro: igual ao PC",
+      "ok": true,
+      "detalhe": "placa 0.999999 PC 0.999999"
+    },
+    {
+      "teste": "evento liga no 3o quadro e desliga no 1o sem pessoa",
+      "ok": true,
+      "detalhe": "[0, 0, 1, 0]"
+    }
+  ],
+  "videos": {
+    "corredor_vazio.webm": {
+      "quadros": 90,
+      "mesma_classe": 90,
+      "diferenca_maxima": 9.999999999732445e-07,
+      "latencia_ms": {
+        "mediana": 65.303,
+        "min": 65.147,
+        "p95": 65.38374999999999,
+        "max": 65.428
+      },
+      "ida_volta_ms_mediana": 126.3,
+      "com_pessoa": 0,
+      "detectados": 0,
+      "sem_pessoa": 90,
+      "alarmes_falsos": 0,
+      "primeiro_evento_placa_s": null,
+      "primeiro_evento_pc_s": null
+    },
+    "pessoa_atravessa.webm": {
+      "quadros": 90,
+      "mesma_classe": 90,
+      "diferenca_maxima": 0.0,
+      "latencia_ms": {
+        "mediana": 65.29400000000001,
+        "min": 65.109,
+        "p95": 65.3792,
+        "max": 65.438
+      },
+      "ida_volta_ms_mediana": 126.3,
+      "com_pessoa": 81,
+      "detectados": 80,
+      "sem_pessoa": 9,
+      "alarmes_falsos": 1,
+      "primeiro_evento_placa_s": 0.533,
+      "primeiro_evento_pc_s": 0.533
+    },
+    "pessoa_para.webm": {
+      "quadros": 90,
+      "mesma_classe": 90,
+      "diferenca_maxima": 0.0,
+      "latencia_ms": {
+        "mediana": 65.2975,
+        "min": 65.187,
+        "p95": 65.39265,
+        "max": 65.422
+      },
+      "ida_volta_ms_mediana": 126.4,
+      "com_pessoa": 86,
+      "detectados": 85,
+      "sem_pessoa": 4,
+      "alarmes_falsos": 0,
+      "primeiro_evento_placa_s": 0.467,
+      "primeiro_evento_pc_s": 0.467
+    },
+    "pessoa_entra_e_sai.webm": {
+      "quadros": 90,
+      "mesma_classe": 90,
+      "diferenca_maxima": 0.0,
+      "latencia_ms": {
+        "mediana": 65.3005,
+        "min": 65.138,
+        "p95": 65.38875,
+        "max": 65.443
+      },
+      "ida_volta_ms_mediana": 126.85,
+      "com_pessoa": 45,
+      "detectados": 45,
+      "sem_pessoa": 45,
+      "alarmes_falsos": 0,
+      "primeiro_evento_placa_s": 0.133,
+      "primeiro_evento_pc_s": 0.133
+    }
+  },
+  "geral": {
+    "quadros": 360,
+    "mesma_classe": 360,
+    "diferenca_maxima": 9.999999999732445e-07,
+    "latencia_ms": {
+      "mediana": 65.299,
+      "min": 65.109,
+      "p95": 65.38715,
+      "max": 65.443
+    },
+    "ida_volta_ms_mediana": 126.45,
+    "com_pessoa": 212,
+    "detectados": 210,
+    "sem_pessoa": 148,
+    "alarmes_falsos": 1,
+    "primeiro_evento_placa_s": 0.533,
+    "primeiro_evento_pc_s": 0.533
+  },
+  "robustez_modelo_pc": {
+    "escuro (50% do brilho)": 0.5861111111111111,
+    "claro (+60 niveis)": 0.41388888888888886,
+    "ruido sigma 10": 0.5861111111111111,
+    "ruido sigma 25": 0.5861111111111111,
+    "espelhado": 0.9833333333333333
+  }
+}

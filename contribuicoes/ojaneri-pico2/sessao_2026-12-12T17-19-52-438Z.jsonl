@@ -499,3 +499,4 @@
 {"hora":"2026-12-12T17:21:41.684Z","tipo":"quadro","fonte":"pessoa_atravessa.webm","t":5.047,"texto":"sim 98,58% 2,8 ms | placa 98,58% 65,3 ms | dif 1.1e-7","fase":"Pessoa presente","p_sim":0.985761,"lat_sim_ms":2.8,"evento_sim":1,"placa":"pico2","p_placa":0.985761,"lat_placa_ms":65.285,"evento_placa":1,"passagem":8}
 {"hora":"2026-12-12T17:21:41.721Z","tipo":"video","fonte":"pessoa_atravessa.webm","t":5.213,"texto":"análise pausada"}
 {"hora":"2026-12-12T17:21:44.537Z","tipo":"pico","fonte":"pessoa_atravessa.webm","t":5.213,"texto":"Placa desconectada."}
+{"hora":"2026-12-12T17:23:38.339Z","tipo":"erro","fonte":"pessoa_atravessa.webm","t":5.213,"texto":"Não foi possível abrir a porta: Failed to execute 'open' on 'SerialPort': Failed to open serial port."}
