@@ -41,6 +41,27 @@
     });
   }
 
+  // foto e filmagem da placa real (midia/<placa>.jpg e .webm), quando existirem
+  function midia() {
+    const caixa = $("placaMidia");
+    caixa.textContent = "";
+    if (!atual || !/^[A-Za-z0-9_-]+$/.test(atual.placa)) return;
+    const figura = (no, legenda) => {
+      const f = document.createElement("figure"), c = document.createElement("figcaption");
+      f.style.cssText = "margin:14px 0 0;flex:1 1 260px;max-width:420px";
+      no.style.cssText = "width:100%;max-height:420px;object-fit:contain;display:block";
+      c.className = "status"; c.textContent = legenda;
+      no.addEventListener("error", () => f.remove());
+      f.append(no, c); caixa.appendChild(f);
+    };
+    const foto = new Image();
+    foto.alt = "Foto da placa " + atual.placa; foto.src = `../midia/${atual.placa}.jpg`;
+    figura(foto, "A placa usada no teste.");
+    const v = document.createElement("video");
+    v.src = `../midia/${atual.placa}.webm`; v.muted = v.loop = v.autoplay = v.playsInline = v.controls = true;
+    figura(v, "Filmagem da placa durante um teste. LED verde aceso = pessoa detectada. Não está sincronizada com o gráfico.");
+  }
+
   function desenhar() {
     const c = $("placaGrafico"), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
     if (!w) return;
@@ -80,7 +101,7 @@
         .find(b => !b.hidden && b.dataset.arquivo.split("/").pop() === melhor[0]);
       if (botao) botao.click();
     }
-    tabela(); videos(); desenhar();
+    tabela(); videos(); midia(); desenhar();
   }
 
   fetch("../contribuicoes/indice.json", { cache: "no-store" })
