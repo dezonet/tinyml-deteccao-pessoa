@@ -15,13 +15,49 @@ placa em "Dados das placas" para ver os resultados gravados nela, ou conecte a s
 |---|---|---|---|---|---|---|
 | Pico 2 H | RP2350, 150 MHz | 40 de 40 | 5e-7 | 65 ms | 200 KB | 45 KB |
 | Nucleo-L476RG | STM32L476RG, 80 MHz | 40 de 40 | 5e-7 | 369 ms | 82 KB | 32 KB |
-| ESP32-C6-LCD-1.47 | ESP32-C6, 160 MHz, sem FPU | 40 de 40 | 5e-7 | 1.034 ms | 98 KB | 211 KB |
+| ESP32-C6-LCD-1.47 | ESP32-C6, 160 MHz, sem FPU | 40 de 40 | 5e-7 | 1.038 ms | 98 KB | 211 KB |
 
 Isso mostra que a placa calcula o mesmo que o PC. Não mostra que o modelo acerta em cenas reais.
-O modelo que roda nas placas é **float**; a versão INT8 é gerada no treino, mas ainda não roda em placa.
 
 As três também passaram nos 7 testes de protocolo e deram a mesma classe que o PC nos 360 quadros dos
 vídeos de exemplo (`contribuicoes/*/relatorio.md`).
+
+## Quantização INT8
+
+**O que é.** Um modelo float guarda cada peso e cada ativação como número de 32 bits com vírgula. Na
+quantização INT8, esses valores viram inteiros de 8 bits (de -128 a 127). Cada valor real `x` é
+representado por `escala × (q − ponto_zero)`. Os pesos ocupam um quarto da memória, e as contas viram
+inteiros, que as placas sem unidade de ponto flutuante executam bem mais rápido. O custo é o
+arredondamento, que pode mudar um pouco a probabilidade de saída.
+
+**Como foi feita.** Quantização pós-treino inteira pelo TensorFlow Lite (`modelo/treinar.py`): pesos
+int8 por canal, ativações int8 por tensor, bias int32, entrada e saída int8. A calibração usou uma parte
+dos dados de treino. Nas placas, a conta é refeita em C puro (`pico2h/modelo_int8.c`, sem TFLite Micro).
+Em 1.002 quadros de teste, a saída coincide byte a byte com o interpretador TFLite de referência, desde
+que a multiplicação por escala use o mesmo arredondamento do TFLite. Sem esse arredondamento, 40 quadros
+diferem em até 7/256.
+
+**O que mudou em cada placa** (medido na bateria completa, mesmo modelo, mesmos 360 quadros):
+
+| Placa | Float: cálculo / RAM / flash | INT8: cálculo / RAM / flash | Melhoria |
+|---|---|---|---|
+| Pico 2 H (RP2350, com FPU) | 65 ms / 200 KB / 45 KB | 48 ms / 39 KB / 39 KB | cerca de 1,4× mais rápido, RAM 5× menor |
+| Nucleo-L476RG (Cortex-M4F, com FPU) | 369 ms / 82 KB / 32 KB | 224 ms / 37 KB / 21 KB | cerca de 1,6× mais rápido, RAM 2× menor |
+| ESP32-C6-LCD (RISC-V, **sem FPU**) | 1.038 ms / 98 KB / 211 KB | 95 ms / 53 KB / 201 KB | cerca de 11× mais rápido, RAM quase 2× menor |
+
+A flash da ESP32 quase não cai porque a maior parte é o sistema e o código da tela, e não o modelo, que
+tem só 3.585 parâmetros.
+
+**E a qualidade?** Quase não muda. Nos 360 quadros dos vídeos, o INT8 dá a mesma classe que o float em
+todos. A probabilidade difere, em média, 0,003 (no máximo 0,031). Nos vídeos sintéticos, os dois acertam
+99,2%. A fragilidade do modelo continua: com o quadro escuro ou muito claro, o resultado cai para cerca de
+41% a 59% de quadros mantidos, nos dois. A quantização acelera e economiza memória; não melhora o acerto.
+
+Os números do INT8 ficam em `contribuicoes/*-int8/` (com `variante: int8` em `info.json`). O painel do
+simulador mostra float e INT8 lado a lado. Para gerar o INT8 de novo: `python modelo/treinar.py` e
+`python pico2h/gerar_int8_h.py`.
+
+**Artigo (IEEE, em inglês):** [Tiny Person Detection on Three MCUs](https://ojaneri.github.io/tinyml-deteccao-pessoa/paper/artigo/artigo.pdf) (fonte em `paper/artigo/artigo.tex`).
 
 ## Treinamento
 Feito no PC (TensorFlow/Keras, `modelo/treinar.py`), com 4.000 imagens **sintéticas** e 800 de validação.
@@ -58,18 +94,6 @@ Critério de aprovação: 40 de 40 na mesma classe e diferença máxima de 0,001
 Ele deve pedir seu OK antes de gravar a placa e antes de enviar qualquer coisa.
 Até agora os scripts só foram usados no Windows e por nós; se algo falhar, abra uma *issue*.
 
-### Qual agente usar
-
-| Agente | Instalar | Abrir | Custo |
-|---|---|---|---|
-| [opencode](https://opencode.ai/docs/) | `npm install -g @opencode/cli` | `opencode` | Tem modelos grátis no OpenCode Zen (conta necessária; oferta pode mudar) |
-| [Codex](https://github.com/openai/codex) | `npm install -g @openai/codex` | `codex` | O [plano grátis](https://developers.openai.com/codex/pricing) inclui Codex com limites baixos; se a CLI recusar a conta grátis, use o app de desktop |
-| [Claude Code](https://claude.com/claude-code) | ver o site | `claude` | Plano pago |
-
-Os três leem o `AGENTS.md` (o Claude Code, pelo `CLAUDE.md`). No Codex, autorize o acesso à porta
-serial e a instalação de pacotes quando ele pedir. O guia foi escrito para os três, mas até agora
-só o Claude Code foi usado de fato.
-
 **Simulador no seu PC** (ver a placa ao vivo): `python servidor.py` e abra
 `http://localhost:8000/simulador/` no **Chrome ou Edge**.
 
@@ -93,7 +117,8 @@ só o Claude Code foi usado de fato.
 | Nucleo-L476RG | **Testada**: 40/40, diferença máx. 5e-7, 369 ms por quadro, 82 KB de RAM, 32 KB de flash |
 | ESP32-C6-LCD-1.47 | **Testada**: 40/40, diferença máx. 5e-7, 1,03 s por quadro. Tela conferida em vídeo |
 | Outras placas | Ainda não portado: o `AGENTS.md` orienta como fazer |
-| Modelo INT8 | 97,6% em validação **sintética** |
+| Modelo INT8 nas três placas | **Testado**: 40/40 com o PC, 360/360 quadros iguais ao float. Pico 2: 48 ms; Nucleo: 224 ms; ESP32-C6: 95 ms (ver Quantização INT8) |
+| Modelo INT8 em validação | 97,6% em validação **sintética** |
 | Cenas reais | **Falha**: na base PIROPO, 99% de falso alarme nas cenas vazias |
 
 ## Dados reais

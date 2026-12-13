@@ -181,7 +181,7 @@ def dados_grafico_lat(placa, variante):
 def piropo():
     """Modelo implantado (treinado so com cenas sinteticas) nas tres sequencias de teste da PIROPO, fora do treino."""
     import tensorflow as tf
-    pasta = "E:/PIROPO/conv2B_videos"
+    pasta = "D:/PIROPO/conv2B_videos"
     import imageio_ffmpeg
     m = tf.keras.models.load_model(os.path.join(RAIZ, "modelo", "saida", "pessoa_cnn.keras"))
     interp = tf.lite.Interpreter(model_path=os.path.join(RAIZ, "modelo", "saida", "pessoa_cnn_int8.tflite"))
