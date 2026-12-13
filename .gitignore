@@ -36,3 +36,10 @@ paper/artigo/f1-*.png
 paper/artigo/f2-*.png
 paper/artigo/dados.log
 paper/artigo/_quadros.bin
+
+# build logs
+paper/artigo/build*.txt
+# scratch work
+scratchpad/
+# video data
+videos/saivt/
