@@ -21,7 +21,7 @@ jobs:
       - run: python3 gerar_indice.py
       - run: |
           mkdir -p _site
-          rsync -a --exclude='*.mp4' --exclude='*.webm' --exclude='*.zip' --exclude='.git' --exclude='firmware' --exclude='pico2h' --exclude='modelo' --exclude='videos' --exclude='scratchpad' . _site/
+          rsync -a --exclude='*.mp4' --exclude='*.webm' --exclude='*.zip' --exclude='*.bin' --exclude='*.pptx' --exclude='*.jsonl' --exclude='.git' --exclude='firmware' --exclude='pico2h' --exclude='modelo' --exclude='videos' --exclude='scratchpad' --exclude='video-demo' --exclude='logs' --exclude='contribuicoes/*/*.jsonl' --exclude='midia/*.webm' --exclude='midia/*.mp4' . _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
