@@ -97,6 +97,38 @@ Até agora os scripts só foram usados no Windows e por nós; se algo falhar, ab
 **Simulador no seu PC** (ver a placa ao vivo): `python servidor.py` e abra
 `http://localhost:8000/simulador/` no **Chrome ou Edge**.
 
+
+## Pronto para copiar e colar na sua LLM
+
+Cole o bloco abaixo (entre as linhas) em Claude Code, Codex, opencode ou qualquer agente que leia
+arquivos. O agente segue o `AGENTS.md` do repositório e pede seu OK antes de gravar a placa.
+
+```
+Repositório: https://github.com/ojaneri/tinyml-deteccao-pessoa
+
+Siga o AGENTS.md deste repositório até o fim:
+1. Identifique minha placa (Pico 2/2 H, Nucleo-L476RG, ESP32-C6-LCD ou outra) pela porta USB/serial.
+2. Grave o firmware correspondente (tabela em README.md). Pergunte antes de gravar.
+3. Rode todos os testes: python testar_tudo.py --apelido SEU_APELIDO --chip CHIP --flash X --ram Y
+   (use os valores de flash e RAM medidos pelo seu compilador).
+4. Gere e leia contribuicoes/<apelido>-<placa>/relatorio.md.
+5. Prepare o envio: pasta contribuicoes/<apelido>-<placa>/ + firmware/<placa>/ se for placa nova.
+6. Peça meu OK antes de abrir o Pull Request ou enviar qualquer coisa.
+
+Regras: não coloque nome completo, matrícula, e-mail, imagens ou vídeos de pessoas. Fotos da placa
+são opcionais (midia/<placa>.jpg), sem GPS nos metadados. Só abra o PR depois do meu OK.
+```
+
+**O que enviar (checklist):**
+- [ ] Pasta `contribuicoes/<apelido>-<placa>/` com `info.json`, `sessao_*.jsonl`, `analise.json`, `relatorio.md`
+- [ ] Foto da placa (`midia/<placa>.jpg`), opcional, sem GPS nos metadados
+- [ ] Vídeo da placa funcionando (opcional, mas recomendado)
+- [ ] Se placa nova: `firmware/<placa>/` com fontes e binário (sem pasta de build)
+
+**Para placa nova (portar):** crie `firmware/<placa>/`, reaproveite `pico2h/modelo.c`, `modelo.h` e
+`pesos_modelo.h` sem mudar, implemente só a serial conforme `docs/PROTOCOLO.md`. Critério de
+aprovação: 40 de 40 na mesma classe e diferença máxima de 0,001 em relação ao PC.
+
 ## Pastas
 - `simulador/` — vídeo de exemplo ou enviado, registro sincronizado, comparação com a placa.
 - `firmware/nucleo-l476rg/` — firmware para STM32 (testado).
