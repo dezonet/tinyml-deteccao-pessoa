@@ -19,18 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 gerar_indice.py
-      - name: Limpar arquivos grandes
-        run: |
-          find . -name '*.mp4' -delete
-          find . -name '*.webm' -delete
-          find . -name '*.zip' -delete
-          find . -name '*.bin' -delete
-          find . -name '*.pptx' -delete
-          find . -name '*.jsonl' -delete
-          rm -rf video-demo node_modules logs scratchpad firmware pico2h modelo videos
+      - run: |
+          mkdir -p _site
+          rsync -a --exclude='*.mp4' --exclude='*.webm' --exclude='*.zip' --exclude='.git' --exclude='firmware' --exclude='pico2h' --exclude='modelo' --exclude='videos' --exclude='scratchpad' --exclude='node_modules' --exclude='logs' . _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deploy
         uses: actions/deploy-pages@v4
