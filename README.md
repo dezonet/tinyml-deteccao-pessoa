@@ -16,6 +16,7 @@ placa em "Dados das placas" para ver os resultados gravados nela, ou conecte a s
 | Pico 2 H | RP2350, 150 MHz | 40 de 40 | 5e-7 | 65 ms | 200 KB | 45 KB |
 | Nucleo-L476RG | STM32L476RG, 80 MHz | 40 de 40 | 5e-7 | 369 ms | 82 KB | 32 KB |
 | ESP32-C6-LCD-1.47 | ESP32-C6, 160 MHz, sem FPU | 40 de 40 | 5e-7 | 1.038 ms | 98 KB | 211 KB |
+| ESP32-C3 SuperMini (FLOAT) | ESP32-C3, 160 MHz | 40 de 40 | 5e-7 | 1.876 ms | 142 KB | 190 KB |
 
 Isso mostra que a placa calcula o mesmo que o PC. Não mostra que o modelo acerta em cenas reais.
 
@@ -44,6 +45,7 @@ diferem em até 7/256.
 | Pico 2 H (RP2350, com FPU) | 65 ms / 200 KB / 45 KB | 48 ms / 39 KB / 39 KB | cerca de 1,4× mais rápido, RAM 5× menor |
 | Nucleo-L476RG (Cortex-M4F, com FPU) | 369 ms / 82 KB / 32 KB | 224 ms / 37 KB / 21 KB | cerca de 1,6× mais rápido, RAM 2× menor |
 | ESP32-C6-LCD (RISC-V, **sem FPU**) | 1.038 ms / 98 KB / 211 KB | 95 ms / 53 KB / 201 KB | cerca de 11× mais rápido, RAM quase 2× menor |
+| ESP32-C3 SuperMini (ESP32-C3, 160 MHz) | 1.876 ms / 142 KB / 190 KB | 159 ms / 97 KB / 179 KB | cerca de 11,8× mais rápido, RAM 1,5× menor |
 
 A flash da ESP32 quase não cai porque a maior parte é o sistema e o código da tela, e não o modelo, que
 tem só 3.585 parâmetros.
@@ -81,6 +83,7 @@ Precisa de: uma placa com USB ou serial, um cabo de **dados**, Python 3.10+, `gi
 | Pico 2 / 2 H | segure BOOTSEL, plugue e copie `pico2h/pessoa_pico2h.uf2` |
 | Nucleo-L476RG | copie `firmware/nucleo-l476rg/pessoa_l476.bin` para a unidade `NOD_L476RG` |
 | ESP32-C6-LCD-1.47 | `python firmware/esp32-c6-lcd/compilar.py COM8` |
+| ESP32-C3 SuperMini | ESP-IDF 5.5.6: `idf.py -C firmware/esp32-c3-supermini build flash -p COM6` |
 | Outra | porte o firmware (abaixo) |
 
 **Placa nova:** crie `firmware/<placa>/`, reaproveite sem mudar `pico2h/modelo.c`, `modelo.h` e
@@ -148,8 +151,9 @@ aprovação: 40 de 40 na mesma classe e diferença máxima de 0,001 em relação
 | Pico 2 H | **Testado**: 40/40, diferença máx. 5e-7, 65 ms por quadro |
 | Nucleo-L476RG | **Testada**: 40/40, diferença máx. 5e-7, 369 ms por quadro, 82 KB de RAM, 32 KB de flash |
 | ESP32-C6-LCD-1.47 | **Testada**: 40/40, diferença máx. 5e-7, 1,03 s por quadro. Tela conferida em vídeo |
+| ESP32-C3 SuperMini (FLOAT) | **Testada**: 40/40, diferença máx. 5e-7, 1,876 s por quadro, 142 KB de RAM, 190 KB de flash |
 | Outras placas | Ainda não portado: o `AGENTS.md` orienta como fazer |
-| Modelo INT8 nas três placas | **Testado**: 40/40 com o PC, 360/360 quadros iguais ao float. Pico 2: 48 ms; Nucleo: 224 ms; ESP32-C6: 95 ms (ver Quantização INT8) |
+| Modelo INT8 nas 4 placas | **Testado**: 40/40 com o PC, 360/360 quadros iguais ao float. Pico 2: 48 ms; Nucleo: 224 ms; ESP32-C6: 95 ms; ESP32-C3: 159 ms (ver Quantização INT8) |
 | Modelo INT8 em validação | 97,6% em validação **sintética** |
 | Cenas reais | **Falha**: na base PIROPO, 99% de falso alarme nas cenas vazias |
 
