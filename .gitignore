@@ -44,3 +44,5 @@ scratchpad/
 # video data
 videos/saivt/
 midia/apresentacao.pptx
+
+/firmware/esp32-c3-supermini/build/
